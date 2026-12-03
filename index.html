@@ -46,6 +46,22 @@ html,body{margin:0;height:100%;position:fixed;inset:0;width:100%;background:#050
 #race{overflow:hidden}
 #quit{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 8px);padding:6px 10px;font-size:13px;background:rgba(40,40,40,.8);z-index:5}
 #msg{position:absolute;left:8px;right:110px;top:calc(env(safe-area-inset-top) + 13%);text-align:center;font-size:19px;font-weight:900;line-height:1.3;text-shadow:0 0 8px #000,0 0 4px #000,0 0 2px #000;pointer-events:none;z-index:4}
+/* 演出（PERFECT START・GOOD SHIFT・僅差） */
+#fx{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 54%);text-align:center;pointer-events:none;z-index:6;opacity:0}
+#fx .big{font-size:32px;font-weight:900;font-style:italic;letter-spacing:1px;line-height:1.1;white-space:nowrap}
+#fx .sub{font-size:16px;font-weight:900;margin-top:4px;color:#fff;text-shadow:0 0 6px #000,0 0 3px #000}
+#fx.perfect .big{color:#fff36a;text-shadow:0 0 10px #ffb400,0 0 22px #ff7a00,0 0 3px #000}
+#fx.close .big{color:#ff6a6a;text-shadow:0 0 10px #ff2a2a,0 0 22px #ff0040,0 0 3px #000}
+#fx.good .big{font-size:24px;color:#5dffb6;text-shadow:0 0 10px #00c87a,0 0 3px #000}
+#fx.react .big{font-size:20px;color:#fff;text-shadow:0 0 6px #000,0 0 3px #000}
+#fx.go{animation:fxPop 1.8s ease-out forwards}
+@keyframes fxPop{0%{opacity:0;transform:scale(2.6)}10%{opacity:1;transform:scale(.9)}18%{transform:scale(1.08)}26%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+#fxs{position:absolute;left:8px;right:110px;top:calc(env(safe-area-inset-top) + 47%);text-align:center;pointer-events:none;z-index:6;opacity:0;font-size:17px;font-weight:900;font-style:italic;color:#5dffb6;text-shadow:0 0 8px #00c87a,0 0 3px #000}
+#fxs.go{animation:fxSmall .9s ease-out forwards}
+@keyframes fxSmall{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:translateY(0)}70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+#flashScr{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
+#flashScr.go{animation:flashA .45s ease-out forwards}
+@keyframes flashA{0%{opacity:.75}100%{opacity:0}}
 /* モーダル */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal.on{display:flex}
@@ -111,6 +127,9 @@ textarea{width:100%;height:90px;background:#0b0e11;color:#cfe;border:1px solid #
   <canvas id="cp"></canvas>
   <button class="btn" id="quit" data-t="quit"></button>
   <div id="msg"></div>
+  <div id="fx"></div>
+  <div id="fxs"></div>
+  <div id="flashScr"></div>
 </div>
 
 <div class="modal" id="mSet"><div class="panel">
@@ -329,7 +348,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.1 (2026-11-21)';
+const VERSION = 'v1.9.2 (2026-12-03)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -621,7 +640,7 @@ const CPU = { cpu1:{boost:1.2, launchRpm:4500, shift:7600, cut:.3, react:.4, fix
               cpu2:{boost:1.6, launchRpm:5000, shift:8000, cut:.2, react:.3, fix:.35},
               cpu3:{boost:2.1, launchRpm:5600, shift:8200, cut:.12, react:.18, fix:.15} };
 let R = null;
-function newRace(){
+function newRace(){ fxClear();
   const me = PHY.makeCar({ gears:S.gears, final:S.final, boost:S.boost, launchRpm:S.launchRpm, tcs:S.tcs });
   if (Math.random() < PHY.breakChance(S.boost)) me.blowAt = 60 + Math.random()*330;
   let opp = null, ghost = null, oppName = '';
@@ -664,6 +683,22 @@ function tireGrip(t){
   return Math.max(.86, 1.14 - (t - 100) * .009);
 }
 function tireZone(t){ return t < 85 ? 'cold' : t <= 100 ? 'good' : 'hot'; }
+function fxShow(kind, big, sub){
+  const e = $('fx'); e.className = ''; void e.offsetWidth;
+  e.innerHTML = '<div class="big">' + big + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '');
+  e.className = kind + ' go';
+}
+function fxSmallShow(t){ const e = $('fxs'); e.className = ''; void e.offsetWidth; e.textContent = t; e.className = 'go'; }
+function fxFlash(){ const e = $('flashScr'); e.className = ''; void e.offsetWidth; e.className = 'go'; }
+function fxClear(){ for (const id of ['fx', 'fxs', 'flashScr']) { const e = $(id); if (e) { e.className = ''; e.innerHTML = ''; } } }
+function jingle(list){ list.forEach(([f, d, v, at]) => setTimeout(() => tone(f, d, v), at)); }
+// スタートの反応時間：0.080秒以内＝PERFECT、0.200秒以内＝GOOD
+function startFx(rt){
+  const sub = (JA ? '反応 ' : 'Reaction ') + rt.toFixed(3) + (JA ? '秒' : ' s');
+  if (rt <= .08) { fxFlash(); fxShow('perfect', 'PERFECT START!', sub); jingle([[1047, .12, .14, 0], [1319, .12, .14, 90], [1568, .12, .14, 180], [2093, .35, .16, 270]]); kick(.6); }
+  else if (rt <= .2) { fxShow('good', 'GOOD START', sub); jingle([[1047, .1, .1, 0], [1568, .2, .1, 90]]); }
+  else fxShow('react', sub, '');
+}
 function flash(m, sec){ if (!R) return; R.msgT = sec || 1.4; $('msg').innerHTML = m; }
 
 function startRace(){
@@ -690,7 +725,8 @@ function setGear(g){
   if (g === prev) return;
   me.gear = g; me.cut = g > 0 ? (SHIFTCUT[S.mode] || .12) : 0;
   if (g > 0 && prev === 0 && me.launched && me.v < 3) me.launchPhase = true; // 回転を上げたまま半クラッチでつなぐ
-  if (g > prev && prev > 0 && me.launched) { afterfire(me); kick(1); thump(.9); }
+  if (g > prev && prev > 0 && me.launched) { afterfire(me); kick(1); thump(.9);
+    if (S.mode !== 'A' && me.finish === null && me.rpm >= 7800 && me.rpm < 8450) { fxSmallShow('GOOD SHIFT'); tone(1760, .12, .09); } }
   if (g > 0) {
     if (me.launched && me.boost > .6) noiseBurst(.35, 3500, .12, .7);
     if (S.mode === 'I') dogClack(); else noiseBurst(.06, 900, .25, 2);
@@ -837,6 +873,7 @@ function loop(ts){
   if (!R) { loopOn = false; return; }
   let dt = Math.min(.05, (ts - last) / 1000); last = ts;
   const fdt = dt;
+  if (R.slowT > 0) { R.slowT -= fdt; dt *= .25; }
   while (dt > 0) { const h = Math.min(1/240, dt); simStep(h); dt -= h; }
   for (const k in pressFx) pressFx[k] = Math.max(0, pressFx[k] - fdt);
   if (S.mode === 'I' && R.shiftId === null) R.knob.y *= Math.pow(.0005, fdt);
@@ -864,7 +901,7 @@ function simStep(h){
     if (k >= 1.5) { R.state = 'go'; R.greenAt = R.net ? R.treeAt + 1.5 : R.t; flash('GO!', .8); tone(1320, .25, .12); }
     else if (k >= 0 && Math.floor((k - h) / .5) < Math.floor(k / .5)) tone(660, .1, .08);
   }
-  if (R.state === 'go' && me.launched && me.gear > 0 && R.react === null) R.react = R.t - R.greenAt;
+  if (R.state === 'go' && me.launched && me.gear > 0 && R.react === null) { R.react = R.t - R.greenAt; startFx(R.react); }
   if (S.mode === 'A' && me.launched && !me.blown && me.gear > 0 && me.gear < 6 && me.cut <= 0 && me.rpm > AT_SHIFT_RPM && me.finish === null) setGear(me.gear + 1);
   // NOS：パージして準備ができていて、アクセルを踏んで走っている間だけ効く（ボンベは約4秒分）
   me.nos = R.nosOn && R.nosArmed && R.nosLeft > 0 && me.launched && me.throttle && !me.blown && me.gear > 0;
@@ -901,6 +938,12 @@ function simStep(h){
   if (R.state === 'go' && me.finish === null && me.d >= 400) { me.finish = R.t - R.greenAt; R.trace.push(Math.round(me.d*10)); R.traceR.push(Math.round(me.rpm / 10)); R.traceG.push(me.gear); R.trap = me.v*3.6; R.endT = R.t; }
   if (R.state === 'go' && me.launched && me.blown && me.v < .5 && me.finish === null) { R.state = 'done'; R.endT = R.t; setTimeout(showResult, 1200); }
   if (R.state === 'go' && me.finish === null && R.t - R.greenAt > 25) { R.state = 'done'; setTimeout(showResult, 300); }
+  // 僅差：ゴール直前で並んでいたらスローにする（通信対戦は相手の時間を止められないのでスローなし）
+  if (R.state === 'go' && !R.net && !R.slowDone && me.finish === null && R.oppFin === null && me.d >= 388 && R.oppD >= 385 && Math.abs(me.d - R.oppD) < 3) { R.slowDone = true; R.slowT = 1.3; }
+  if (!R.closeShown && me.finish !== null && R.oppFin !== null && Math.abs(me.finish - R.oppFin) < .05) {
+    R.closeShown = true; const df = Math.abs(me.finish - R.oppFin);
+    fxShow('close', JA ? '僅差！' : 'PHOTO FINISH!', df.toFixed(3) + (JA ? '秒差' : ' s gap')); tone(440, .25, .14); setTimeout(() => tone(330, .4, .14), 200);
+  }
   if (R.state === 'go' && me.finish !== null) {
     if (me.d > 400) me.throttle = 0;
     const waitOpp = R.net ? (R.netOpp.foul || R.netOpp.blown || R.netLost ? 0 : 10) : 2.5;
