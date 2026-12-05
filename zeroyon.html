@@ -267,7 +267,7 @@ const PHY = (() => {
     if (c.limiter) thr = 0;
     // ターボ（排気の量で回る。T88は大きいので遅れて効く）
     const flow = thr * clamp((rpm - 2600) / 3800, 0, 1);
-    let tgtB = c.targetBoost * Math.pow(flow, 1.3), tau = .45;
+    let tgtB = c.targetBoost * Math.pow(flow, 1.3), tau = c.sc ? .12 : .45; // スーパーチャージャーはすぐ効く
     if (!c.launched && c.staged) tgtB = c.targetBoost * clamp((rpm - 2600) / 3000, 0, 1) * .8;
     if (thr === 0) { tgtB = -0.5; tau = cutting ? .7 : .3; }
     if (c.blown) { tgtB = -0.6; tau = .2; }
@@ -348,7 +348,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.2 (2026-12-03)';
+const VERSION = 'v1.9.6 (2026-12-05)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -358,7 +358,7 @@ const TXT = {
   iDown:['押す<br>▲ DOWN','Push<br>▲ DOWN'], iUp:['引く<br>▼ UP','Pull<br>▼ UP'], pedal:['ペダル','PEDALS'],
   sMode:['シフト','Shift'], modeH:['Hパターン','H-pattern'], modeI:['Iパターン','I-pattern'], modeA:['AT（オートマ）','Automatic'], hintA:['AT：Dに入っています<br>青になったらアクセル！','AT: in D<br>ACCEL on green!'],
   sGears:['ミッションのギア比','Gear ratios'], gClose:['クロス','Close'], gStd:['標準','Standard'], gLong:['ロング','Long'],
-  sFinal:['デフのギア比','Final drive'], sBoost:['通常ブースト（キロ）','Normal boost (kg)'], sScram:['スクランブルブースト（キロ）','Scramble boost (kg)'],
+  sFinal:['デフのギア比','Final drive'], sBoost:['通常ブースト（キロ）','Normal boost (kg)'], sScram:['スーパーチャージャーON時のブースト（キロ）','Supercharger ON boost (kg)'],
   sLaunch:['スタート回転数（rpm）','Launch RPM'], sTcs:['トラクションコントロール（空転を防ぐ）','Traction control'], sOpp:['対戦相手','Opponent'], o1:['CPU 初級','CPU Easy'], o2:['CPU 中級','CPU Normal'], o3:['CPU 上級','CPU Hard'],
   oBest:['自分のベスト','My best'], oCode:['もらったコード','Received code'], sSound:['音','Sound'], close:['閉じる','Close'],
   codeNote1:['自分のベストの走りコードです。コピーしてLINEなどで送ってね。','Your best run code. Copy and send it via any messenger.'],
@@ -370,7 +370,7 @@ const TXT = {
   codeBad:['コードが読めませんでした','Could not read the code'],
   hintH:['シフトノブを1速に入れてね','Move the shift knob into 1st'], hintI:['シフトレバーを手前（下）に引いて1速','Pull the lever down for 1st'],
   staged:['STAGED<br>青でアクセル！','STAGED<br>ACCEL on green!'], foul:['フライング！','FALSE START!'],
-  clutch:['クラッチ！','CLUTCH!'], blow:['エンジンブロー！','ENGINE BLOW!'], scram:['スクランブル発動！','SCRAMBLE!'],
+  clutch:['クラッチ！','CLUTCH!'], blow:['エンジンブロー！','ENGINE BLOW!'], scram:['ブロワー ON！','BLOWER ON!'],
   win:['WIN','WIN'], lose:['LOSE','LOSE'], dnf:['リタイア','DNF'],
   time:['タイム','Time'], react:['反応','Reaction'], trap:['最高速','Trap'], opp:['相手','Rival'], best:['ベスト','Best'], newBest:['ベスト更新！','NEW BEST!'],
   risk:['エンジンが壊れる確率 約','Engine blow chance about '], noRisk:['エンジンは壊れません','No engine blow risk'],
@@ -378,7 +378,7 @@ const TXT = {
   homeTitle:['ホーム画面に追加する方法','Add to Home Screen'],
   homeBody:['<b>iPhone</b>：Safariで開く → 下の共有ボタン（□↑）→「ホーム画面に追加」<br><br><b>Android</b>：<b>Chromeで開いてね</b> → 右上の︙ →「ホーム画面に追加」または「アプリをインストール」<br><br>一度入れれば電波がなくても遊べます。更新も自動で入ります。','<b>iPhone</b>: open in Safari → Share (□↑) → "Add to Home Screen"<br><br><b>Android</b>: <b>open in Chrome</b> → ︙ menu → "Add to Home screen" / "Install app"<br><br>Works offline once added. Updates install automatically.'],
   helpTitle:['遊び方','How to play'],
-  helpBody:['① シフトノブを指でつかんで1速へ動かす（ギアの所を押しても入ります）。ATならこの操作はいりません<br>② 黄色3つ → <b style="color:#5dffb6">青</b>でACCELを押す。押している間だけ回転が上がります。早いとフライング負け<br>③ シフトランプが光ったら、ノブを次のギアへ動かす<br>　I：レバーを手前（下）に引くとUP<br>　AT：自動で変わります<br>④ 車がぶれたら、ハンドルの光っている方 ◀ ▶ を押して直す。直さないと遅くなる<br>⑤ 後半、ハンドル右の <b style="color:#ff8a6a">SCRAMBLE</b> でブーストを上げる（1回だけ）<br><br>ブーストを上げるほど速いけど、タイヤが空転しやすく、エンジンも壊れやすくなります。<br>トラクションコントロールをONにすると空転を自動で抑えます。OFFは上級者向け。<br><br><b style="color:#ff9a5a">🔥本格モード</b>：ラインロックをかけたままACCELでバーンアウト。タイヤ温度が85〜100℃でラインロックを解除すると、出足が一番よくなります。冷たいと滑り、熱すぎるとタレます。<br><br><b>シフトの差</b>：Hパターンが一番速く（変える時のロスが小さい）、次にIパターン、ATは誰でも走れる代わりに一番遅くなります。','① Drag the shift knob into 1st (or tap the gear position)<br>② 3 ambers → <b style="color:#5dffb6">green</b>: press ACCEL. RPM rises while you hold it. Too early = false start<br>③ When the shift light glows, move the knob to the next gear<br>　I: pull the lever down to shift up<br>④ When the car wobbles, tap the glowing ◀ ▶ on the wheel. Not correcting slows you<br>⑤ Late in the run, hit <b style="color:#ff8a6a">SCRAMBLE</b> on the wheel for max boost (once)<br><br>More boost = faster, but more wheelspin and higher engine blow risk.<br><br><b style="color:#ff9a5a">🔥 PRO mode</b>: burnout with the line lock on. Release it at 85-100°C tire temp for the best launch. Cold tires slip, overheated tires go greasy.<br><br><b>Shift types</b>: H-pattern is fastest (smallest shift loss), then I-pattern; Automatic is easiest but slowest.'],
+  helpBody:['① シフトノブを指でつかんで1速へ動かす（ギアの所を押しても入ります）。ATならこの操作はいりません<br>② 黄色3つ → <b style="color:#5dffb6">青</b>でACCELを押す。押している間だけ回転が上がります。早いとフライング負け<br>③ シフトランプが光ったら、ノブを次のギアへ動かす<br>　I：レバーを手前（下）に引くとUP<br>　AT：自動で変わります<br>④ 車がぶれたら、ハンドルの光っている方 ◀ ▶ を押して直す。直さないと遅くなる<br>⑤ ハンドル右の <b style="color:#ff8a6a">BLOWER</b> スイッチを押すと、ボンネットのスーパーチャージャーのベルトが回り出して「ヒュイー」と一気に加速（1回だけ）<br><br>ブーストを上げるほど速いけど、タイヤが空転しやすく、エンジンも壊れやすくなります。<br>トラクションコントロールをONにすると空転を自動で抑えます。OFFは上級者向け。<br><br><b style="color:#ff9a5a">🔥本格モード</b>：ラインロックをかけたままACCELでバーンアウト。タイヤ温度が85〜100℃でラインロックを解除すると、出足が一番よくなります。冷たいと滑り、熱すぎるとタレます。<br><br><b>シフトの差</b>：Hパターンが一番速く（変える時のロスが小さい）、次にIパターン、ATは誰でも走れる代わりに一番遅くなります。','① Drag the shift knob into 1st (or tap the gear position)<br>② 3 ambers → <b style="color:#5dffb6">green</b>: press ACCEL. RPM rises while you hold it. Too early = false start<br>③ When the shift light glows, move the knob to the next gear<br>　I: pull the lever down to shift up<br>④ When the car wobbles, tap the glowing ◀ ▶ on the wheel. Not correcting slows you<br>⑤ Hit the <b style="color:#ff8a6a">BLOWER</b> switch on the wheel: the supercharger belt on the hood starts spinning and you surge ahead (once)<br><br>More boost = faster, but more wheelspin and higher engine blow risk.<br><br><b style="color:#ff9a5a">🔥 PRO mode</b>: burnout with the line lock on. Release it at 85-100°C tire temp for the best launch. Cold tires slip, overheated tires go greasy.<br><br><b>Shift types</b>: H-pattern is fastest (smallest shift loss), then I-pattern; Automatic is easiest but slowest.'],
   proStart:['🔥 本格モード（バーンアウト）','🔥 PRO MODE (burnout)'],
   burnHelp:['ACCELで温度を上げる → 85〜100℃でラインロック解除','Hold ACCEL to heat tires → release LINE LOCK at 85-100°C'],
   burnHop:['ドライホップ！ スタートラインへ','Dry hop! To the start line'],
@@ -447,7 +447,11 @@ function audioInit(){
     const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true;
     const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2200; nf.Q.value = .7;
     const ng = AC.createGain(); ng.gain.value = 0; ns.connect(nf); nf.connect(ng); ng.connect(AC.destination); ns.start();
-    eng = { g, f, o1, o2, tb, tg, wo, wf, wg, sg, so, ng };
+    // スーパーチャージャーの「ヒュイー」：回転に合わせて高い音で鳴き続ける
+    const bo = AC.createOscillator(); bo.type = 'sawtooth'; bo.frequency.value = 600;
+    const bf = AC.createBiquadFilter(); bf.type = 'bandpass'; bf.Q.value = 7; bf.frequency.value = 1500;
+    const bg = AC.createGain(); bg.gain.value = 0; bo.connect(bf); bf.connect(bg); bg.connect(AC.destination); bo.start();
+    eng = { g, f, o1, o2, tb, tg, wo, wf, wg, sg, so, ng, bo, bf, bg };
   } catch(e){ AC = null; }
 }
 function noiseBurst(dur, freq, vol, q){
@@ -485,7 +489,7 @@ function tone(freq, dur, vol){
 function engineSound(c, on){
   if (!eng) return;
   const t = AC.currentTime;
-  if (!on || !S.sound || c.rpm < 50) { eng.g.gain.setTargetAtTime(0, t, .05); eng.tg.gain.setTargetAtTime(0, t, .05); eng.wg.gain.setTargetAtTime(0, t, .05); eng.sg.gain.setTargetAtTime(0, t, .05); eng.ng.gain.setTargetAtTime(0, t, .05); return; }
+  if (!on || !S.sound || c.rpm < 50) { eng.g.gain.setTargetAtTime(0, t, .05); eng.tg.gain.setTargetAtTime(0, t, .05); eng.wg.gain.setTargetAtTime(0, t, .05); eng.sg.gain.setTargetAtTime(0, t, .05); eng.ng.gain.setTargetAtTime(0, t, .05); eng.bg.gain.setTargetAtTime(0, t, .05); return; }
   const fr = c.rpm / 60 * 3;
   eng.o1.frequency.setTargetAtTime(fr, t, .015); eng.o2.frequency.setTargetAtTime(fr/2, t, .015);
   const thr = c.throttle && c.cut <= 0 ? 1 : (c.staged && !c.launched ? .7 : .2);
@@ -508,6 +512,13 @@ function engineSound(c, on){
   eng.sg.gain.setTargetAtTime(sq * .06, t, .03);
   eng.ng.gain.setTargetAtTime(c.nos ? .09 : (R && R.purgeT > 0 ? .07 : 0), t, .04);
   eng.so.frequency.setTargetAtTime(950 + Math.min(c.v, 40) * 6 + sq * 250, t, .05);
+  // スーパーチャージャーの鳴き（ベルトがつながっている間）
+  const bl = R && R.me === c ? (R.blOn || 0) : 0;
+  if (bl > 0) {
+    const bfq = (c.rpm / 60) * 13 * (.35 + .65 * bl);
+    eng.bo.frequency.setTargetAtTime(bfq, t, .03); eng.bf.frequency.setTargetAtTime(bfq * 1.1, t, .03);
+    eng.bg.gain.setTargetAtTime(bl * ((c.throttle && c.cut <= 0) ? .03 : .016), t, .05);
+  } else eng.bg.gain.setTargetAtTime(0, t, .05);
 }
 
 // ===== ボタンの押した感＋ピッ =====
@@ -759,8 +770,8 @@ function scramble(){
   R.scramUsed = true; const me = R.me;
   const pN = PHY.breakChance(S.boost), pS = PHY.breakChance(Math.max(S.boost, S.scramble));
   if (me.blowAt === Infinity && pS > pN && Math.random() < (pS - pN) / (1 - pN)) me.blowAt = me.d + 15 + Math.random()*Math.max(20, 400 - me.d);
-  me.targetBoost = Math.max(S.boost, S.scramble);
-  R.wipe = 0; scramSound();
+  me.targetBoost = Math.max(S.boost, S.scramble); me.sc = true;
+  R.wipe = 0; scramSound(); kick(.5);
 }
 
 // ===== 室内の配置 =====
@@ -879,6 +890,10 @@ function loop(ts){
   if (S.mode === 'I' && R.shiftId === null) R.knob.y *= Math.pow(.0005, fdt);
   R.wheelRot *= Math.pow(.02, fdt);
   if (R.wipe !== undefined && R.wipe !== null) { R.wipe += fdt; if (R.wipe > 1.5) R.wipe = null; }
+  // スーパーチャージャーのベルト：スイッチでつながって回り出す（エンジンブローで止まる）
+  if (R.scramUsed && !R.me.blown) R.blOn = Math.min(1, (R.blOn || 0) + fdt / .35);
+  else R.blOn = Math.max(0, (R.blOn || 0) - fdt / 1.2);
+  R.belt = ((R.belt || 0) + fdt * (R.blOn || 0) * (5 + 15 * Math.min(R.me.rpm, 9000) / 9000)) % 6283;
   syncViewport(); shakeScreen(fdt); if (typeof netTick === 'function') netTick(fdt); drawTop(); drawCockpit();
   if (R.msgT < 50) { R.msgT -= fdt; if (R.msgT <= 0) $('msg').innerHTML = ''; }
   engineSound(R.me, true);
@@ -1036,6 +1051,7 @@ function drawTop(){
   // フロントガラスの中のコース
   c.save(); c.translate(T.x0, 0); c.beginPath(); c.rect(0, 0, T.imgW, T.glassH); c.clip();
   const road = drawRoad(c, T.imgW, T.glassH);
+  drawBlower(c, T);
   drawNosFx(c, T.imgW, T.glassH);
   c.restore();
   // 室内の絵
@@ -1073,7 +1089,7 @@ function drawTop(){
   // 敵が見えない時
   if (!road.seen && R.greenAt && !R.replay) {
     const t = road.dz >= -3 ? '◀ ' + R.oppName + (JA ? ' 横' : ' beside') : '▼ ' + R.oppName + ' ' + Math.abs(road.dz).toFixed(1) + 'm';
-    const [tx, ty] = P(690, 360);
+    const [tx, ty] = P(1150, 360); // 左前はブロワーがあるので、右側に出す
     c.font = '800 ' + Math.max(11, 26*sc) + 'px sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffb36b';
     c.shadowColor = '#000'; c.shadowBlur = 4; c.fillText(t, Math.max(4, tx), ty); c.shadowBlur = 0;
   }
@@ -1095,7 +1111,7 @@ function drawTop(){
   c.beginPath(); c.arc(sp.x, sp.y + (scp ? 2 : 0), sp.r * (scp ? .92 : 1), 0, 7); c.fill(); c.shadowBlur = 0;
   c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.stroke();
   c.fillStyle = '#fff'; c.font = '900 ' + Math.max(7, sp.r*.36) + 'px sans-serif'; c.textAlign = 'center';
-  c.fillText('SCRAM', sp.x, sp.y - 1); c.fillText('BLE', sp.x, sp.y + sp.r*.42);
+  c.fillText('BLOW', sp.x, sp.y - 1); c.fillText('ER', sp.x, sp.y + sp.r*.42);
   if (R.wipe !== undefined && R.wipe !== null) drawWipe(c, T, R.wipe);
   // シグナル（フロントガラスの右側）
   if (R.state === 'staged' || R.state === 'pre' || (R.greenAt && R.t - R.greenAt < 1.2) || R.foul) {
@@ -1223,7 +1239,124 @@ function drawNosFx(c, W, H){
   c.restore();
 }
 
-// ===== スクランブルのワイプ（親指でボタンを押す映像）＋音 =====
+// ===== スーパーチャージャー（ボンネットから突き出たブロワー。運転席から見える） =====
+// 座標は室内の絵の元の大きさ（横 SX0〜SX0+758）で書いて、画面の大きさに合わせる
+const BLW = { x: 825, top: 272, base: 388 }; // 右ハンドルなので、車の真ん中（運転席から見て左前）
+function drawBlower(c, T){
+  const me = R.me, s = T.sc, on = R.blOn || 0, ph = R.belt || 0;
+  const X = x => (x - SX0) * s, Y = y => y * s;
+  // エンジンの振動（ベルトが回るとブルブル強くなる）
+  const run = me.rpm > 1000 && !me.blown;
+  const jx = run ? (Math.random() - .5) * (0.5 + on * 1.5) * s * 2 : 0, jy = run ? (Math.random() - .5) * (0.4 + on * 1.2) * s * 2 : 0;
+  const L = T.imgW;
+  // --- ボンネット（緑のチェイサー） ---
+  const hy = 372;
+  const hood = c.createLinearGradient(0, Y(hy - 10), 0, Y(410));
+  hood.addColorStop(0, '#2a7a55'); hood.addColorStop(.25, '#14472f'); hood.addColorStop(1, '#04120b');
+  c.fillStyle = hood; c.beginPath(); c.moveTo(0, Y(hy + 14));
+  c.quadraticCurveTo(L * .5, Y(hy - 8), L, Y(hy + 14)); c.lineTo(L, T.glassH); c.lineTo(0, T.glassH); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(150,255,210,.45)'; c.lineWidth = Math.max(1, 2 * s);
+  c.beginPath(); c.moveTo(0, Y(hy + 14)); c.quadraticCurveTo(L * .5, Y(hy - 8), L, Y(hy + 14)); c.stroke();
+  // 景色の映り込み
+  c.fillStyle = 'rgba(61,255,214,.06)'; c.fillRect(0, Y(hy + 6), L, Y(8));
+
+  c.save(); c.translate(jx, jy);
+  const bx = BLW.x, top = BLW.top, base = BLW.base;
+  const cl = bx - 74, cr = bx + 74, ct = top + 46; // ケース（ブロワー本体）
+  const vpx = SX0 + 379, vpy = 223, k = .16;       // 奥（前）へ向かう向き
+  const fx = x => x + (vpx - x) * k, fy = y => y + (vpy - y) * k;
+  // --- ボンネットの穴（影） ---
+  c.fillStyle = 'rgba(0,0,0,.75)';
+  c.beginPath(); c.ellipse(X(bx - 6), Y(base - 2), X(cr + 14) - X(bx - 6), Y(9), 0, 0, 7); c.fill();
+
+  // --- 前側のプーリーとベルト（ブロワーの後ろから見て、奥に縦につながって見える） ---
+  // 前の端は奥にあるので、少し右上（遠くの点の方）にずれて見える
+  const kf = .35, gx = x => x + (vpx - x) * kf, gy = y => y + (vpy - y) * kf;
+  const px = gx(bx + 20), py = gy(ct + 8), pr = 36;          // 上のプーリー（ブロワーの軸）
+  const qx = px - 4, qy = base + 40, qr = 30;                  // 下のクランクのプーリー（ボンネットの中）
+  const belt = (x0, y0, x1, y1, dir) => {
+    const len = Math.hypot(X(x1) - X(x0), Y(y1) - Y(y0));
+    c.strokeStyle = '#2b3136'; c.lineWidth = Math.max(4, 12 * s); c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(X(x0), Y(y0)); c.lineTo(X(x1), Y(y1)); c.stroke();
+    // ベルトの歯（回ると流れる。止まっている時は動かない）
+    const gap = Math.max(4, 11 * s), off = ((ph * pr * s * dir) % gap + gap) % gap;
+    c.strokeStyle = on > .05 ? 'rgba(215,225,232,.95)' : 'rgba(170,180,188,.8)'; c.lineWidth = Math.max(1, 2.2 * s);
+    const ux = (X(x1) - X(x0)) / len, uy = (Y(y1) - Y(y0)) / len, w = Math.max(1.5, 5 * s);
+    for (let d = off; d < len; d += gap) {
+      const zx = X(x0) + ux * d, zy = Y(y0) + uy * d;
+      c.beginPath(); c.moveTo(zx - uy * w, zy + ux * w); c.lineTo(zx + uy * w, zy - ux * w); c.stroke();
+    }
+    if (on > .5 && me.rpm > 4500) { c.strokeStyle = 'rgba(210,225,235,.25)'; c.lineWidth = Math.max(3, 10 * s); c.beginPath(); c.moveTo(X(x0), Y(y0)); c.lineTo(X(x1), Y(y1)); c.stroke(); }
+    c.strokeStyle = 'rgba(61,255,214,.55)'; c.lineWidth = Math.max(1, 1.2 * s);
+    c.beginPath(); c.moveTo(X(x0) + w * 1.1, Y(y0)); c.lineTo(X(x1) + w * 1.1, Y(y1)); c.stroke();
+  };
+  // 縦のベルト：右の列は上へ、左の列は下へ流れる
+  belt(px + pr, py, qx + qr, qy, -1);
+  belt(px - pr, py, qx - qr, qy, 1);
+  // 上のプーリー（ギザギザの歯＋穴。回っているのがはっきり分かる）
+  c.save(); c.translate(X(px), Y(py)); c.rotate(ph);
+  const R0 = pr * s;
+  c.fillStyle = '#2b3136'; c.beginPath(); c.arc(0, 0, R0 * 1.12, 0, 7); c.fill(); // 巻きついたベルト
+  c.fillStyle = '#1e2327'; c.beginPath();
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, r = i % 2 ? R0 * .95 : R0 * 1.03; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  c.closePath(); c.fill();
+  const pg = c.createRadialGradient(-R0 * .3, -R0 * .3, 1, 0, 0, R0 * .85);
+  pg.addColorStop(0, '#ffffff'); pg.addColorStop(.5, '#b9c3cb'); pg.addColorStop(1, '#5a636b');
+  c.fillStyle = pg; c.beginPath(); c.arc(0, 0, R0 * .8, 0, 7); c.fill();
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; c.fillStyle = '#20262b'; c.beginPath(); c.arc(Math.cos(a) * R0 * .48, Math.sin(a) * R0 * .48, R0 * .14, 0, 7); c.fill(); }
+  c.fillStyle = '#e0301e'; c.beginPath(); c.arc(R0 * .68, 0, R0 * .1, 0, 7); c.fill(); // 赤い目印
+  c.fillStyle = '#2b3136'; c.beginPath(); c.arc(0, 0, R0 * .18, 0, 7); c.fill();
+  c.restore();
+  if (on > .6 && me.rpm > 3000) {
+    c.strokeStyle = 'rgba(255,255,255,' + (.15 + .2 * on) + ')'; c.lineWidth = Math.max(1, 2 * s);
+    c.beginPath(); c.arc(X(px), Y(py), R0 * .6, ph, ph + 2.2); c.stroke();
+  }
+
+  // --- 本体の左側面（奥へすぼまる） ---
+  const sg = c.createLinearGradient(X(cr), 0, X(fx(cr)), 0);
+  sg.addColorStop(0, '#8b959d'); sg.addColorStop(1, '#3c444b');
+  c.fillStyle = sg; c.beginPath();
+  c.moveTo(X(cr), Y(ct)); c.lineTo(X(fx(cr)), Y(fy(ct))); c.lineTo(X(fx(cr)), Y(fy(base))); c.lineTo(X(cr), Y(base)); c.closePath(); c.fill();
+  // 上面
+  c.fillStyle = '#a9b3ba'; c.beginPath();
+  c.moveTo(X(cl), Y(ct)); c.lineTo(X(fx(cl)), Y(fy(ct))); c.lineTo(X(fx(cr)), Y(fy(ct))); c.lineTo(X(cr), Y(ct)); c.closePath(); c.fill();
+  // --- 本体の後ろの面（メッキ＋横のリブ） ---
+  const cg = c.createLinearGradient(X(cl), 0, X(cr), 0);
+  cg.addColorStop(0, '#6d7780'); cg.addColorStop(.3, '#f2f6f9'); cg.addColorStop(.55, '#9aa4ac'); cg.addColorStop(.8, '#e1e7eb'); cg.addColorStop(1, '#59626a');
+  c.fillStyle = cg; rr(c, X(cl), Y(ct), X(cr) - X(cl), Y(base) - Y(ct), 6 * s); c.fill();
+  c.strokeStyle = 'rgba(40,48,55,.55)'; c.lineWidth = Math.max(1, 1.4 * s);
+  for (let y = ct + 10; y < base - 4; y += 10) { c.beginPath(); c.moveTo(X(cl + 5), Y(y)); c.lineTo(X(cr - 5), Y(y)); c.stroke(); }
+  // 青い照明の映り込み
+  c.fillStyle = 'rgba(80,140,255,.12)'; rr(c, X(cl), Y(ct), X(cr) - X(cl), Y(base) - Y(ct), 6 * s); c.fill();
+
+  // --- 上のスロットル3連（赤い口） ---
+  const tops = [bx - 48, bx, bx + 48], tr = 20, tb = ct + 2, tt = top + 4;
+  c.fillStyle = '#c7d0d6'; rr(c, X(cl + 4), Y(tb - 6), X(cr - 4) - X(cl + 4), Y(8), 3 * s); c.fill(); // 台
+  for (const tx of tops) {
+    const tg = c.createLinearGradient(X(tx - tr), 0, X(tx + tr), 0);
+    tg.addColorStop(0, '#5e6870'); tg.addColorStop(.35, '#ffffff'); tg.addColorStop(.7, '#a3adb5'); tg.addColorStop(1, '#4b545b');
+    c.fillStyle = tg; c.fillRect(X(tx - tr), Y(tt), X(tx + tr) - X(tx - tr), Y(tb) - Y(tt));
+    // 口（ふち＋赤い中）
+    c.fillStyle = '#e8eef2'; c.beginPath(); c.ellipse(X(tx), Y(tt), tr * s, 8 * s, 0, 0, 7); c.fill();
+    const rg = c.createRadialGradient(X(tx), Y(tt + 1), 1, X(tx), Y(tt), tr * s * .9);
+    rg.addColorStop(0, '#5a0b05'); rg.addColorStop(.6, '#c42a17'); rg.addColorStop(1, '#ff5a3a');
+    c.fillStyle = rg; c.beginPath(); c.ellipse(X(tx), Y(tt), tr * s * .82, 6.2 * s, 0, 0, 7); c.fill();
+    // バタフライの棒
+    c.strokeStyle = '#d9a640'; c.lineWidth = Math.max(1, 1.4 * s);
+    c.beginPath(); c.moveTo(X(tx - tr * .8), Y(tt)); c.lineTo(X(tx + tr * .8), Y(tt)); c.stroke();
+  }
+  // ONの時：口が吸い込んで光る
+  if (on > 0) {
+    for (const tx of tops) {
+      const g2 = c.createRadialGradient(X(tx), Y(tt), 1, X(tx), Y(tt), tr * s * 1.6);
+      g2.addColorStop(0, 'rgba(255,120,60,' + (.35 * on) + ')'); g2.addColorStop(1, 'rgba(255,60,20,0)');
+      c.fillStyle = g2; c.beginPath(); c.arc(X(tx), Y(tt), tr * s * 1.6, 0, 7); c.fill();
+    }
+  }
+  c.restore();
+}
+
+// ===== ブロワースイッチのワイプ（親指でボタンを押す映像）＋音 =====
 function scramSound(){
   if (!AC || !S.sound) return;
   const t0 = AC.currentTime;
@@ -1237,7 +1370,7 @@ function scramSound(){
   o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 4;
   o.frequency.setValueAtTime(500, t0 + .05); o.frequency.exponentialRampToValueAtTime(2600, t0 + .6);
   f.frequency.setValueAtTime(700, t0 + .05); f.frequency.exponentialRampToValueAtTime(3200, t0 + .6);
-  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.035, t0 + .15); g.gain.exponentialRampToValueAtTime(.0001, t0 + .8);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.05, t0 + .15); g.gain.exponentialRampToValueAtTime(.0001, t0 + .8);
   o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t0 + .05); o.stop(t0 + .85);
   const n = AC.sampleRate * .7, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random()*2-1) * Math.sin(Math.PI * i / n);
@@ -1282,7 +1415,7 @@ function drawWipe(c, T, t){
   // 文字
   c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x, y + h - 16, w, 16);
   c.fillStyle = lit ? '#ffd23a' : '#fff'; c.textAlign = 'center';
-  const lab = 'SCRAMBLE ' + Math.max(S.boost, S.scramble).toFixed(1) + 'kg';
+  const lab = 'BLOWER ON ' + Math.max(S.boost, S.scramble).toFixed(1) + 'kg';
   let fs = 11; c.font = '900 ' + fs + 'px sans-serif'; while (fs > 7 && c.measureText(lab).width > w - 8) { fs -= .5; c.font = '900 ' + fs + 'px sans-serif'; }
   c.fillText(lab, x + w/2, y + h - 5);
   c.restore();
@@ -2048,4 +2181,14 @@ $('netJoinB').onclick = netJoin;
 $('netGo').onclick = netHostStart;
 $('netLeaveB').onclick = () => { netReset(); netStatus(''); closeM('mNet'); };
 </script>
+<div id="cfNote" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:20px" role="button"><div style="background:#fff;color:#d40000;font-weight:900;font-size:20px;line-height:1.6;border:4px solid #d40000;border-radius:18px;padding:20px;max-width:520px;text-align:center;font-family:'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif"><span id="cfNoteT"></span><small id="cfNoteS" style="display:block;color:#333;font-size:14px;margin-top:10px;font-weight:700"></small></div></div>
+<script>
+{const K='mirateria.countNote.v1',el=document.getElementById('cfNote'),ja=(navigator.language||'ja').toLowerCase().startsWith('ja');
+document.getElementById('cfNoteT').textContent=ja?'本アプリは個人情報を収集しません。アプリが開かれた回数だけを数えています（名前や端末の情報は集めません）。':'This app does not collect personal information. It only counts how many times the app is opened (no names or device details).';
+document.getElementById('cfNoteS').textContent=ja?'タップで閉じます':'Tap to close';
+let seen=false;try{seen=localStorage.getItem(K)==='1'}catch(e){}
+if(!seen)el.style.display='flex';
+el.addEventListener('click',()=>{el.style.display='none';try{localStorage.setItem(K,'1')}catch(e){}});}
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "d8f249fdbbfe48959aab43828d1b3de8"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>
