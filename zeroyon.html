@@ -44,6 +44,7 @@ html,body{margin:0;height:100%;position:fixed;inset:0;width:100%;background:#050
 #top{flex:0 0 44%;width:100%;display:block;will-change:transform}
 #cp{flex:1;width:100%;display:block;min-height:0;touch-action:none;will-change:transform}
 #race{overflow:hidden}
+#rset{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 8px);padding:6px 10px;font-size:13px;background:rgba(20,90,60,.9);z-index:5;display:none}
 #quit{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 8px);padding:6px 10px;font-size:13px;background:rgba(40,40,40,.8);z-index:5}
 #msg{position:absolute;left:8px;right:110px;top:calc(env(safe-area-inset-top) + 13%);text-align:center;font-size:19px;font-weight:900;line-height:1.3;text-shadow:0 0 8px #000,0 0 4px #000,0 0 2px #000;pointer-events:none;z-index:4}
 /* 演出（PERFECT START・GOOD SHIFT・僅差） */
@@ -125,6 +126,7 @@ textarea{width:100%;height:90px;background:#0b0e11;color:#cfe;border:1px solid #
   <canvas id="top"></canvas>
   <canvas id="cp"></canvas>
   <button class="btn" id="quit" data-t="quit"></button>
+  <button class="btn" id="rset" data-t="rset"></button>
   <div id="msg"></div>
   <div id="fx"></div>
   <div id="fxs"></div>
@@ -347,12 +349,12 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.9 (2026-12-05)';
+const VERSION = 'v1.9.10 (2026-12-05)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
   start:['スタート','START'], settings:['セッティング','SETTINGS'], code:['走りコード（ゴースト対戦）','Run code (ghost battle)'],
-  addHome:['ホーム画面に追加','Add to Home'], howto:['遊び方','How to play'], quit:['✕ やめる','✕ Quit'],
+  rset:['⚙ セッティング','⚙ Settings'], addHome:['ホーム画面に追加','Add to Home'], howto:['遊び方','How to play'], quit:['✕ やめる','✕ Quit'],
   iDown:['押す<br>▲ DOWN','Push<br>▲ DOWN'], iUp:['引く<br>▼ UP','Pull<br>▼ UP'], pedal:['ペダル','PEDALS'],
   sMode:['シフト','Shift'], modeH:['Hパターン','H-pattern'], modeI:['Iパターン','I-pattern'], modeA:['AT（オートマ）','Automatic'], hintA:['AT：Dに入っています<br>青になったらアクセル！','AT: in D<br>ACCEL on green!'],
   sGears:['ミッションのギア比','Gear ratios'], gClose:['クロス','Close'], gStd:['標準','Standard'], gLong:['ロング','Long'],
@@ -628,6 +630,7 @@ function layout(){
   TOP = fit($('top')); CP = fit($('cp'));
   makeCockpitGeometry(sc, (W - BAR - imgW) / 2, imgW, imgH);
   $('quit').style.top = 'calc(env(safe-area-inset-top) + ' + (imgH + 5) + 'px)';
+  $('rset').style.top = $('quit').style.top; $('rset').style.left = (8 + $('quit').offsetWidth + 8) + 'px';
   const ms = $('msg').style, x0 = (W - BAR - imgW) / 2;
   ms.top = 'calc(env(safe-area-inset-top) + ' + Math.round(172 * sc) + 'px)';
   ms.left = 'calc(env(safe-area-inset-left) + ' + Math.round(x0 + (850 - SX0) * sc) + 'px)';
@@ -719,6 +722,7 @@ function startRace(){
   if (!loopOn) { loopOn = true; requestAnimationFrame(loop); }
 }
 function toHome(){
+  $('rset').style.display = 'none';
   closeM('mResult'); $('race').classList.remove('on'); $('home').classList.add('on');
   if (R) engineSound(R.me, false); burnSound(false); R = null; REPLAY = null; GHOSTONCE = null; refreshBest(); drawHomeCar();
 }
@@ -727,6 +731,16 @@ $('bStart').onclick = () => { PROMODE = false; REPLAY = null; GHOSTONCE = null; 
 $('bPro').onclick = () => { PROMODE = true; REPLAY = null; GHOSTONCE = null; startRace(); };
 $('bAgain').onclick = () => { if (LASTNET && NET.connected) { if (NET.host) netHostStart(); else { $('resBig').innerHTML = '<span style="font-size:16px">' + T('netAgainGuest') + '</span>'; } } else startRace(); }; $('bToHome').onclick = toHome;
 $('quit').onclick = () => { const wasReplay = !!REPLAY; toHome(); if (wasReplay) openRank(); };
+// 走る画面からセッティング（スタート前だけ）。閉じたら新しい設定でやり直す
+let RSET = false;
+$('rset').onclick = () => { if (!R || R.me.launched) return; RSET = true; syncSettings(); openM('mSet'); };
+document.querySelector('[data-close="mSet"]').addEventListener('click', () => {
+  if (RSET && $('race').classList.contains('on') && R && !R.me.launched) { RSET = false; startRace(); } RSET = false;
+});
+function rsetShow(){
+  const ok = !!R && $('race').classList.contains('on') && !R.me.launched && !R.replay && !R.net && R.state !== 'burn' && R.state !== 'hop' && !$('mSet').classList.contains('on');
+  const el = $('rset'); if ((el.style.display === 'block') !== ok) { el.style.display = ok ? 'block' : 'none'; if (ok) el.style.left = (8 + $('quit').offsetWidth + 8) + 'px'; }
+}
 
 // --- ギアを入れる ---
 function setGear(g){
@@ -904,7 +918,7 @@ function loop(ts){
       for (const sd of [-1, 1]) if (Math.random() < fdt * 40 * k) R.twP.push({ x: sd * (.4 + Math.random() * .05), y: .02, vx: sd * (.25 + Math.random() * .5), vy: .05 + Math.random() * .22, r: .07 + Math.random() * .05, a: .75, f: Math.random() < .35 }); }
     for (const p of R.twP) { p.x += p.vx * fdt; p.y += p.vy * fdt; p.vx *= Math.pow(.5, fdt); p.r += .3 * fdt; p.a -= .5 * fdt; }
     R.twP = R.twP.filter(p => p.a > 0).slice(-140); }
-  syncViewport(); shakeScreen(fdt); if (typeof netTick === 'function') netTick(fdt); drawTop(); drawCockpit();
+  rsetShow(); syncViewport(); shakeScreen(fdt); if (typeof netTick === 'function') netTick(fdt); drawTop(); drawCockpit();
   if (R.msgT < 50) { R.msgT -= fdt; if (R.msgT <= 0) $('msg').innerHTML = ''; }
   engineSound(R.me, true);
   requestAnimationFrame(loop);
@@ -1650,7 +1664,8 @@ $('bSet').onclick = () => { syncSettings(); openM('mSet'); };
 // ===== 画面がズレないようにする =====
 function pinScreen(){ try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch(e){} }
 ['touchstart', 'touchmove'].forEach(ev => document.addEventListener(ev, e => {
-  if ($('race').classList.contains('on') && !e.target.closest('.modal')) e.preventDefault();
+  // ボタン（やめる・セッティング）はタップを止めない（止めるとiPhoneで押せなくなる）
+  if ($('race').classList.contains('on') && !e.target.closest('.modal') && !e.target.closest('#quit, #rset')) e.preventDefault();
 }, { passive: false }));
 document.addEventListener('gesturestart', e => e.preventDefault());
 window.addEventListener('scroll', () => { if ($('race').classList.contains('on')) pinScreen(); });
