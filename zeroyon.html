@@ -349,7 +349,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.12 (2026-12-05)';
+const VERSION = 'v1.9.13 (2026-12-05)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -1266,7 +1266,7 @@ function drawNosFx(c, W, H){
 // ===== スーパーチャージャー（ボンネットから突き出たブロワー。運転席から見える） =====
 // 座標は室内の絵の元の大きさ（横 SX0〜SX0+758）で書いて、画面の大きさに合わせる
 // 写真の置き場所（写真の座標 → 室内の絵の座標）。右ハンドルなので車の真ん中＝運転席から見て左前
-const BLP = { k: .24, ox: 652, oy: 300, pc: [977, 378], pd: 134, pr: 136,
+const BLP = { k: .24, ox: 890, oy: 305, pc: [977, 378], pd: 134, pr: 136,
   rq: [1016,520, 1104,520, 1096,748, 1008,748], ru: [-.026,.9997],
   lq: [832,515, 892,515, 892,606, 832,606], lu: [.03,.9995] };
 function drawBlower(c, T){
