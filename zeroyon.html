@@ -349,7 +349,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.10 (2026-12-05)';
+const VERSION = 'v1.9.12 (2026-12-05)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -905,10 +905,10 @@ function loop(ts){
   if (R.wipe !== undefined && R.wipe !== null) { R.wipe += fdt; if (R.wipe > 1.5) R.wipe = null; }
   // スーパーチャージャーのベルト：スイッチでつながって回り出す（エンジンブローで止まる）
   // 押した瞬間はゆっくり → そこから一気に「ヒュー」と回り上がる
-  if (R.scramUsed && !R.me.blown) R.blOn = Math.min(1, (R.blOn || 0) + fdt / .35);
+  if (R.scramUsed && !R.me.blown) R.blOn = Math.min(1, (R.blOn || 0) + fdt / .25);
   else R.blOn = Math.max(0, (R.blOn || 0) - fdt / 1.2);
-  R.beltW = Math.pow(R.blOn || 0, 1.6) * (30 + 210 * Math.min(R.me.rpm, 9000) / 9000); // v1.9.8のさらに約2倍
-  R.belt = ((R.belt || 0) + fdt * R.beltW) % 6283;
+  R.beltW = Math.pow(R.blOn || 0, 1.6) * (30 + 210 * Math.min(R.me.rpm, 9000) / 9000) * 100; // v1.9.12：前の版の100倍
+  R.belt = ((R.belt || 0) + fdt * R.beltW) % 628.3;
   // 後輪ホイールスピンのワイプ（白煙）：タイヤが空転している間＋ブロワーを押した直後
   { const me = R.me, spinNow = me.launched && !me.blown && (me.slip > .2 || (R.scramT || 0) > 0);
     if (R.scramT > 0) R.scramT -= fdt;
@@ -1266,7 +1266,7 @@ function drawNosFx(c, W, H){
 // ===== スーパーチャージャー（ボンネットから突き出たブロワー。運転席から見える） =====
 // 座標は室内の絵の元の大きさ（横 SX0〜SX0+758）で書いて、画面の大きさに合わせる
 // 写真の置き場所（写真の座標 → 室内の絵の座標）。右ハンドルなので車の真ん中＝運転席から見て左前
-const BLP = { k: .24, ox: 652, oy: 237, pc: [977, 378], pd: 134, pr: 136,
+const BLP = { k: .24, ox: 652, oy: 300, pc: [977, 378], pd: 134, pr: 136,
   rq: [1016,520, 1104,520, 1096,748, 1008,748], ru: [-.026,.9997],
   lq: [832,515, 892,515, 892,606, 832,606], lu: [.03,.9995] };
 function drawBlower(c, T){
@@ -1323,7 +1323,7 @@ function drawBlower(c, T){
   if (ph) {
     const cx = PX(B.pc[0]), cy = PY(B.pc[1]), r = B.pd * kk * s;
     c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip();
-    const span = Math.min(1.1, w / 60 * 1.5), n = Math.max(1, Math.min(16, Math.ceil(span / .07)));
+    const span = Math.min(6.283, w / 60 * 1.5), n = Math.max(1, Math.min(24, Math.ceil(span / .07)));
     for (let j = 0; j < n; j++) {
       c.save(); c.globalAlpha = 1 / (j + 1);
       c.translate(cx, cy); c.rotate(-(ph - j * span / n)); c.translate(-cx, -cy);
@@ -1335,9 +1335,9 @@ function drawBlower(c, T){
       c.strokeStyle = 'rgba(255,255,255,' + (.12 + .25 * bl) + ')'; c.lineWidth = r * .22;
       c.beginPath(); c.arc(cx, cy, r * .62, 0, 7); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,' + (.5 * bl) + ')'; c.lineWidth = Math.max(1, r * .05); c.lineCap = 'round';
-      for (let i = 0; i < 3; i++) {
-        const a0 = -ph * 1.0 + i * 2.094;
-        c.beginPath(); c.arc(cx, cy, r * (.86 - i * .1), a0, a0 - 1.3, true); c.stroke();
+      for (let i = 0; i < (w > 300 ? 5 : 3); i++) {
+        const a0 = (w > 300 ? -Math.random() * 6.283 : -ph) + i * 2.094;
+        c.beginPath(); c.arc(cx, cy, r * (.88 - i * .08), a0, a0 - 1.3, true); c.stroke();
       }
     }
     c.restore();
@@ -1346,7 +1346,7 @@ function drawBlower(c, T){
   if (bl > .5) {
     c.strokeStyle = 'rgba(220,235,255,' + (.35 * bl) + ')'; c.lineWidth = Math.max(1, 1.5 * s); c.lineCap = 'round';
     for (let i = 0; i < 4; i++) {
-      const t = ((lin / 40 + i / 4) % 1), y = 760 - t * 240, x = 1106 + (i % 2) * 8;
+      const t = (w > 300 ? Math.random() : (lin / 40 + i / 4) % 1), y = 760 - t * 240, x = 1106 + (i % 2) * 8;
       c.beginPath(); c.moveTo(PX(x), PY(y)); c.lineTo(PX(x - 2), PY(y + 40)); c.stroke();
     }
   }
