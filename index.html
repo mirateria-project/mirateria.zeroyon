@@ -347,7 +347,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.7 (2026-12-05)';
+const VERSION = 'v1.9.9 (2026-12-05)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -770,7 +770,7 @@ function scramble(){
   const pN = PHY.breakChance(S.boost), pS = PHY.breakChance(Math.max(S.boost, S.scramble));
   if (me.blowAt === Infinity && pS > pN && Math.random() < (pS - pN) / (1 - pN)) me.blowAt = me.d + 15 + Math.random()*Math.max(20, 400 - me.d);
   me.targetBoost = Math.max(S.boost, S.scramble); me.sc = true;
-  R.wipe = 0; scramSound(); kick(.5);
+  R.wipe = 0; R.scramT = 1.1; scramSound(); kick(.5);
 }
 
 // ===== 室内の配置 =====
@@ -891,10 +891,19 @@ function loop(ts){
   if (R.wipe !== undefined && R.wipe !== null) { R.wipe += fdt; if (R.wipe > 1.5) R.wipe = null; }
   // スーパーチャージャーのベルト：スイッチでつながって回り出す（エンジンブローで止まる）
   // 押した瞬間はゆっくり → そこから一気に「ヒュー」と回り上がる
-  if (R.scramUsed && !R.me.blown) R.blOn = Math.min(1, (R.blOn || 0) + fdt / .7);
+  if (R.scramUsed && !R.me.blown) R.blOn = Math.min(1, (R.blOn || 0) + fdt / .35);
   else R.blOn = Math.max(0, (R.blOn || 0) - fdt / 1.2);
-  R.beltW = Math.pow(R.blOn || 0, 2.5) * (4 + 34 * Math.min(R.me.rpm, 9000) / 9000);
+  R.beltW = Math.pow(R.blOn || 0, 1.6) * (30 + 210 * Math.min(R.me.rpm, 9000) / 9000); // v1.9.8のさらに約2倍
   R.belt = ((R.belt || 0) + fdt * R.beltW) % 6283;
+  // 後輪ホイールスピンのワイプ（白煙）：タイヤが空転している間＋ブロワーを押した直後
+  { const me = R.me, spinNow = me.launched && !me.blown && (me.slip > .2 || (R.scramT || 0) > 0);
+    if (R.scramT > 0) R.scramT -= fdt;
+    R.twA = spinNow ? Math.min(1, (R.twA || 0) + fdt / .15) : Math.max(0, (R.twA || 0) - fdt / .6);
+    R.twP = R.twP || []; R.twT = (R.twT || 0) + fdt;
+    if (spinNow) { const k = Math.max(.7, Math.min(1.6, me.slip * 2.5 + .6));
+      for (const sd of [-1, 1]) if (Math.random() < fdt * 40 * k) R.twP.push({ x: sd * (.4 + Math.random() * .05), y: .02, vx: sd * (.25 + Math.random() * .5), vy: .05 + Math.random() * .22, r: .07 + Math.random() * .05, a: .75, f: Math.random() < .35 }); }
+    for (const p of R.twP) { p.x += p.vx * fdt; p.y += p.vy * fdt; p.vx *= Math.pow(.5, fdt); p.r += .3 * fdt; p.a -= .5 * fdt; }
+    R.twP = R.twP.filter(p => p.a > 0).slice(-140); }
   syncViewport(); shakeScreen(fdt); if (typeof netTick === 'function') netTick(fdt); drawTop(); drawCockpit();
   if (R.msgT < 50) { R.msgT -= fdt; if (R.msgT <= 0) $('msg').innerHTML = ''; }
   engineSound(R.me, true);
@@ -1277,38 +1286,107 @@ function drawBlower(c, T){
   c.drawImage(img, ix, iy, dw, dh);
   const w = R.beltW || 0;                        // 回る速さ（rad/秒）
   const lin = ph * B.pr;                         // ベルトが進んだ長さ（写真のpx）
+  // 速い回転は1コマで動く量をぼかして見せる（ぼかさないと逆回り・ゆっくりに見えてしまう）
+  const bl = Math.min(1, w / 40);                // ぼかしの強さ 0〜1
   // ベルトの歯（まっすぐな所）：写真をずらして流す
   const flow = (q, u, pitch, dir) => {
     c.save(); c.beginPath(); c.moveTo(PX(q[0]), PY(q[1]));
     for (let i = 2; i < q.length; i += 2) c.lineTo(PX(q[i]), PY(q[i + 1]));
     c.closePath(); c.clip();
-    const n = w > 9 ? 3 : 1;
+    const span = Math.min(pitch, w * B.pr / 60 * 1.5), n = Math.max(1, Math.min(12, Math.ceil(span / 2.5)));
     for (let j = 0; j < n; j++) {
-      const off = (((lin - j * pitch / n) % pitch) + pitch) % pitch * dir;
-      c.globalAlpha = j ? .38 : 1;
+      const off = (((lin - j * span / n) % pitch) + pitch) % pitch * dir;
+      c.globalAlpha = 1 / (j + 1);
       c.drawImage(img, ix + u[0] * off * kk * s, iy + u[1] * off * kk * s, dw, dh);
     }
     c.restore();
   };
   if (ph) {
-    flow(B.rq, B.ru, 28.5, -1);                   // 右の列：上へ
-    flow(B.lq, B.lu, 23.5, 1);                    // 左の列：下へ
+    flow(B.rq, B.ru, 28.5, -1);                  // 右の列：上へ
+    flow(B.lq, B.lu, 23.5, 1);                   // 左の列：下へ
   }
   // プーリー（円の中だけ写真を回す）
   if (ph) {
     const cx = PX(B.pc[0]), cy = PY(B.pc[1]), r = B.pd * kk * s;
     c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip();
-    const n = w > 6 ? 4 : 1;
+    const span = Math.min(1.1, w / 60 * 1.5), n = Math.max(1, Math.min(16, Math.ceil(span / .07)));
     for (let j = 0; j < n; j++) {
-      c.save(); c.globalAlpha = j ? .3 : 1;
-      c.translate(cx, cy); c.rotate(-(ph - j * Math.min(.5, w / 60) / n)); c.translate(-cx, -cy);
+      c.save(); c.globalAlpha = 1 / (j + 1);
+      c.translate(cx, cy); c.rotate(-(ph - j * span / n)); c.translate(-cx, -cy);
       c.drawImage(img, ix, iy, dw, dh); c.restore();
     }
-    // 速い時は残像の輪
-    if (w > 12) { c.strokeStyle = 'rgba(255,255,255,' + Math.min(.35, (w - 12) / 60) + ')'; c.lineWidth = r * .25; c.beginPath(); c.arc(cx, cy, r * .55, 0, 7); c.stroke(); }
+    c.globalAlpha = 1;
+    // 速い時：ギラッと光る輪と、回転の流れる線
+    if (bl > .3) {
+      c.strokeStyle = 'rgba(255,255,255,' + (.12 + .25 * bl) + ')'; c.lineWidth = r * .22;
+      c.beginPath(); c.arc(cx, cy, r * .62, 0, 7); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,' + (.5 * bl) + ')'; c.lineWidth = Math.max(1, r * .05); c.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const a0 = -ph * 1.0 + i * 2.094;
+        c.beginPath(); c.arc(cx, cy, r * (.86 - i * .1), a0, a0 - 1.3, true); c.stroke();
+      }
+    }
     c.restore();
   }
+  // ベルトの風切り線（速い時）
+  if (bl > .5) {
+    c.strokeStyle = 'rgba(220,235,255,' + (.35 * bl) + ')'; c.lineWidth = Math.max(1, 1.5 * s); c.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const t = ((lin / 40 + i / 4) % 1), y = 760 - t * 240, x = 1106 + (i % 2) * 8;
+      c.beginPath(); c.moveTo(PX(x), PY(y)); c.lineTo(PX(x - 2), PY(y + 40)); c.stroke();
+    }
+  }
   c.restore();
+}
+
+// ===== 後輪のホイールスピン（白煙）のワイプ =====
+// 下の操作パネルの上の空いている所に出す（ボタンやシフトに重ならない）
+function drawTireWipe(c){
+  const { W, strip, gate, ign, accel } = G, A = R.twA, me = R.me;
+  const yTop = strip + 6, yBot = Math.min(gate.cy - gate.ly - gate.kr - 26, ign.y, accel.y - accel.r) - 6;
+  const h = Math.min(yBot - yTop, 150); if (h < 44) return;
+  const w = Math.min(W - 20, h * 2.4), x0 = (W - w) / 2, y = yTop;
+  const x = x0 + (1 - A) * (W - x0 + 10);
+  c.save(); c.globalAlpha = Math.min(1, A * 1.5);
+  c.fillStyle = 'rgba(0,0,0,.6)'; rr(c, x - 2, y - 2, w + 4, h + 4, 10); c.fill();
+  rr(c, x, y, w, h, 9); c.clip();
+  // 夜のコース
+  const gy = y + h * .9;
+  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#04101a'); g.addColorStop(.6, '#0a2230'); g.addColorStop(.61, '#14181c'); g.addColorStop(1, '#090b0d');
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+  c.strokeStyle = 'rgba(61,255,214,.25)'; c.lineWidth = 1;
+  for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(x + w / 2 + i * 4, y + h * .6); c.lineTo(x + w / 2 + i * w * .16, y + h); c.stroke(); }
+  // 車（緑のチェイサーの後ろ姿）。空転でブルブル震えて、少し沈む
+  const ch = h * .78, cw = ch * 408 / 324, cx = x + w / 2, sq = Math.sin(R.twT * 40) * .6;
+  const shk = (me.slip > .2 ? 2 : 1.2);
+  const ox = (Math.random() - .5) * shk, oy = (Math.random() - .5) * shk * .7 + 1.5 * A;
+  const puff = front => { for (const p of R.twP) { if (!!p.f !== front) continue;
+    const r = p.r * cw; c.globalAlpha = Math.max(0, p.a) * (front ? .5 : .85);
+    c.drawImage(PUFF, cx + p.x * cw - r, gy - p.y * cw - r, r * 2, r * 2); } c.globalAlpha = 1; };
+  puff(false);
+  c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.ellipse(cx, gy, cw * .52, ch * .05, 0, 0, 7); c.fill();
+  const cl = cx - cw / 2 + ox, ct = gy - ch + oy + sq;
+  if (SPR.g.complete && SPR.g.naturalWidth) c.drawImage(SPR.g, cl, ct, cw, ch);
+  // 後輪が空転している：タイヤの面に流れる線
+  for (const [t0, t1] of [[0, 52], [356, 408]]) {
+    const tx = cl + t0 / 408 * cw, tw = (t1 - t0) / 408 * cw, ty = ct + 262 / 324 * ch, th = 60 / 324 * ch;
+    c.save(); c.beginPath(); c.rect(tx, ty, tw, th); c.clip();
+    c.strokeStyle = 'rgba(210,215,220,.5)'; c.lineWidth = Math.max(1, th * .05);
+    const st = th / 4, off = (R.twT * 600) % st;
+    for (let yy = ty + th + st - off; yy > ty - st; yy -= st) { c.beginPath(); c.moveTo(tx, yy); c.lineTo(tx + tw, yy - th * .1); c.stroke(); }
+    c.restore();
+  }
+  // 前の煙（車を包む）
+  puff(true);
+  const hz = c.createLinearGradient(0, y + h * .6, 0, y + h); hz.addColorStop(0, 'rgba(230,235,238,0)'); hz.addColorStop(1, 'rgba(230,235,238,' + (.28 * A) + ')');
+  c.fillStyle = hz; c.fillRect(x, y + h * .6, w, h * .4);
+  // 文字（左上に小さく。車にかぶらない）
+  c.globalAlpha = 1; c.textAlign = 'left';
+  const fs = Math.max(10, Math.min(15, h * .13)); c.font = 'italic 900 ' + fs + 'px sans-serif';
+  c.fillStyle = (Math.floor(R.twT * 8) % 2) ? '#fff' : '#ffb36b'; c.shadowColor = '#ff7a20'; c.shadowBlur = 8;
+  c.fillText('WHEEL SPIN!', x + 8, y + fs + 4); c.shadowBlur = 0;
+  c.restore();
+  c.strokeStyle = 'rgba(255,255,255,' + (.6 * A) + ')'; c.lineWidth = 1.5; rr(c, x, y, w, h, 9); c.stroke();
 }
 
 // ===== ブロワースイッチのワイプ（親指でボタンを押す映像）＋音 =====
@@ -1447,6 +1525,7 @@ function drawCockpit(){
   if (me.slip > .2) { c.fillStyle = '#ffb36b'; c.textAlign = 'center'; c.fillText('WHEEL SPIN', W/2, 20); }
   if (S.tcs && me.tcs < .95) { c.fillStyle = '#ffd23a'; c.textAlign = 'left'; c.font = '900 13px sans-serif'; c.fillText('TCS', W*.62, 20); }
   drawHiddenSwitches(c);
+  if (R.twA > 0) drawTireWipe(c);
   // 点火カットの赤い表示にギア
   const ig = G.ign, dx = ig.x + ig.w * 53/300, dy = ig.y + ig.h * 31/200, dw = ig.w * 80/300, dh = ig.h * 35/200;
   c.fillStyle = '#ff2a1a'; c.shadowColor = '#ff2a1a'; c.shadowBlur = 8; c.font = '900 ' + Math.round(dh * .95) + 'px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
