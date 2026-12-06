@@ -364,7 +364,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.22 (2026-12-06)';
+const VERSION = 'v1.9.23 (2026-12-06)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -832,14 +832,14 @@ function makeCockpitGeometry(sc, x0, imgW, imgH){
   const gate = { cx: colW * .52, cy: strip + ph / 2, lx: Math.min(colW * .28, 40), ly, kr };
   const ar = Math.max(30, Math.min(colW * .42, ph * .4));
   const accel = { x: W - colW * .5, y: strip + ph / 2, r: ar };
-  const rowH = 40;
+  const rowH = 58;
   let iw = colW * 1.0, ih = iw * 200 / 300; if (ih > ph - rowH - 10) { ih = ph - rowH - 10; iw = ih * 300 / 200; }
   const top = strip + Math.max(4, (ph - ih - rowH) / 2);
   const ign = { x: W / 2 - iw / 2 + colW * .02, y: top, w: iw, h: ih };
   // 隠しスイッチ（点火カットのパネルの下）：左にパージ、右に黒いNOSボタン
   const ry = top + ih + rowH / 2 + 2;
-  const purge = { x: ign.x + ign.w * .3, y: ry, w: 16, h: 26 };
-  const nos = { x: ign.x + ign.w * .7, y: ry, r: 13 };
+  const purge = { x: ign.x + ign.w * .28, y: ry, w: 20, h: 30 };
+  const nos = { x: ign.x + ign.w * .72, y: ry, r: 17 };
   G = { T, W, H, strip, gate, accel, ign, purge, nos, con: { x: 0, y: strip, w: colW * 1.02, h: ph } };
 }
 
@@ -885,7 +885,7 @@ cpEl.addEventListener('pointerdown', e => {
   if (R.replay) return;
   const a = G.accel; if (Math.hypot(p.x - a.x, p.y - a.y) < a.r + 12) { hit('accel'); accelDown(e.pointerId); return; }
   if (R.state === 'burn' || R.state === 'hop') { if (R.state === 'burn' && inRect(p, lineLockRect(), 6)) { hit('lock'); endBurn(); } return; }
-  const pg = G.purge; if (Math.abs(p.x - pg.x) < 20 && Math.abs(p.y - pg.y) < 22) { hit('purge'); purgeNos(); return; }
+  const pg = G.purge; if (Math.abs(p.x - pg.x) < 24 && Math.abs(p.y - pg.y) < 26) { hit('purge'); purgeNos(); return; }
   const nb = G.nos; if (Math.hypot(p.x - nb.x, p.y - nb.y) < nb.r + 10) { hit('nos'); toggleNos(); return; }
   if (inRect(p, G.con) && S.mode !== 'A') {
     const u = gateUnits(p), k = R.knob;
@@ -1252,7 +1252,7 @@ function purgeNos(){
 }
 function toggleNos(){
   if (!R) return;
-  if (!R.nosArmed) { noiseBurst(.05, 600, .2, 3); return; } // パージしてないと「カチッ」だけ
+  if (!R.nosArmed) { if (R.nosLeft <= 0) return; purgeNos(); } // v1.9.23：パージしてなくても、NOSを押せばパージして使える（片手で1回押すだけ）
   if (R.nosLeft <= 0) return;
   R.nosOn = !R.nosOn;
   if (R.nosOn) { kick(1.4); thump(.8); noiseBurst(.25, 1500, .5, .8); }
@@ -1260,8 +1260,10 @@ function toggleNos(){
 function drawHiddenSwitches(c){
   const pg = G.purge, nb = G.nos, armed = R.nosArmed, on = R.nosOn && R.nosLeft > 0;
   // 台座（目立たない黒）
-  c.fillStyle = '#08090b'; rr(c, pg.x - 20, nb.y - 19, (nb.x - pg.x) + 40, 38, 8); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1; c.stroke();
+  // v1.9.23：暗すぎて見えなかったので、台座を明るくして縁を光らせる
+  const pgd = c.createLinearGradient(0, nb.y - 26, 0, nb.y + 26); pgd.addColorStop(0, '#2c3138'); pgd.addColorStop(1, '#15181d');
+  c.fillStyle = pgd; rr(c, pg.x - 26, nb.y - 26, (nb.x - pg.x) + 52, 52, 9); c.fill();
+  c.strokeStyle = armed ? 'rgba(77,163,255,.9)' : 'rgba(150,175,205,.55)'; c.lineWidth = 1.5; c.stroke();
   // パージのトグルスイッチ
   const up = R.purgeT > 0;
   c.fillStyle = '#16181c'; rr(c, pg.x - pg.w/2, pg.y - pg.h/2, pg.w, pg.h, 4); c.fill();
@@ -1269,20 +1271,20 @@ function drawHiddenSwitches(c){
   const kg = c.createLinearGradient(pg.x - 5, 0, pg.x + 5, 0); kg.addColorStop(0, '#3a3d42'); kg.addColorStop(.5, '#8a9098'); kg.addColorStop(1, '#2a2d31');
   c.fillStyle = kg; rr(c, pg.x - 4, Math.min(ky, pg.y) - 2, 8, Math.abs(ky - pg.y) + 4, 3); c.fill();
   c.beginPath(); c.arc(pg.x, ky, 5, 0, 7); c.fill();
-  c.fillStyle = '#3c4046'; c.font = '700 7px sans-serif'; c.textAlign = 'center'; c.fillText('PURGE', pg.x, pg.y + pg.h/2 + 8);
+  c.fillStyle = '#c9d3dd'; c.font = '800 9px sans-serif'; c.textAlign = 'center'; c.fillText('PURGE', pg.x, pg.y + pg.h/2 + 10);
   // 準備OKの小さい赤ランプ
   c.fillStyle = armed ? '#ff2a1a' : '#2a0b08'; c.shadowColor = '#ff2a1a'; c.shadowBlur = armed ? 6 : 0;
   c.beginPath(); c.arc((pg.x + nb.x) / 2, nb.y - 9, 2.4, 0, 7); c.fill(); c.shadowBlur = 0;
   // NOSボタン（黒）
   const pr = pressFx.nos > 0;
   const bg = c.createRadialGradient(nb.x - 4, nb.y - 4, 1, nb.x, nb.y, nb.r);
-  bg.addColorStop(0, on ? '#1a3a66' : '#2a2c30'); bg.addColorStop(1, '#050506');
-  c.fillStyle = '#000'; c.beginPath(); c.arc(nb.x, nb.y, nb.r + 2, 0, 7); c.fill();
+  bg.addColorStop(0, on ? '#1a3a66' : '#4a4f57'); bg.addColorStop(1, '#0c0d10');
+  c.fillStyle = '#000'; c.beginPath(); c.arc(nb.x, nb.y, nb.r + 2, 0, 7); c.fill(); c.strokeStyle = 'rgba(150,175,205,.7)'; c.lineWidth = 1.2; c.stroke();
   c.fillStyle = bg; c.beginPath(); c.arc(nb.x, nb.y + (pr ? 1.5 : 0), nb.r * (pr ? .92 : 1), 0, 7); c.fill();
   if (on) { c.strokeStyle = '#4da3ff'; c.lineWidth = 1.5; c.shadowColor = '#4da3ff'; c.shadowBlur = 8; c.stroke(); c.shadowBlur = 0; }
-  c.fillStyle = on ? '#9cc8ff' : '#3c4046'; c.font = '800 7px sans-serif'; c.fillText('NOS', nb.x, nb.y + 2.5);
+  c.fillStyle = on ? '#cfe4ff' : '#e6edf3'; c.font = '900 10px sans-serif'; c.fillText('NOS', nb.x, nb.y + 3.5);
   // 残り（細い線）
-  if (armed) { c.fillStyle = '#1b2a3a'; c.fillRect(nb.x - 12, nb.y + nb.r + 5, 24, 2); c.fillStyle = '#4da3ff'; c.fillRect(nb.x - 12, nb.y + nb.r + 5, 24 * Math.max(0, R.nosLeft) / 4, 2); }
+  if (armed) { c.fillStyle = '#1b2a3a'; c.fillRect(nb.x - 14, nb.y + nb.r + 4, 28, 3); c.fillStyle = '#4da3ff'; c.fillRect(nb.x - 14, nb.y + nb.r + 4, 28 * Math.max(0, R.nosLeft) / 4, 3); }
 }
 // フロントガラスの中：パージの白い煙と、NOSの集中線
 function drawNosFx(c, W, H){
