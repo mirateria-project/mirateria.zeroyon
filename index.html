@@ -364,7 +364,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.18 (2026-12-06)';
+const VERSION = 'v1.9.19 (2026-12-06)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -373,8 +373,8 @@ const TXT = {
   iDown:['押す<br>▲ DOWN','Push<br>▲ DOWN'], iUp:['引く<br>▼ UP','Pull<br>▼ UP'], pedal:['ペダル','PEDALS'],
   sMode:['シフト','Shift'], modeH:['Hパターン','H-pattern'], modeI:['Iパターン','I-pattern'], modeA:['AT（オートマ）','Automatic'], hintA:['AT：Dに入っています<br>青になったらアクセル！','AT: in D<br>ACCEL on green!'],
   sGears:['ミッションのギア比','Gear ratios'], gClose:['クロス','Close'], gStd:['標準','Standard'], gLong:['ロング','Long'],
-  sFinal:['デフのギア比','Final drive'], sBoost:['通常ブースト（キロ）','Normal boost (kg)'], sScram:['スーパーチャージャーON時のブースト（キロ）','Supercharger ON boost (kg)'],
-  sLaunch:['スタート回転数（rpm）','Launch RPM'], sTb:['スタートブースト（ATトランスブレーキ／kg）','Launch boost (AT trans-brake / kg)'], sTbNote:['ATで、カウントダウン中にACCELを押しっぱなし → 点火カットでブーストを溜める → 青で指を離してスタート。高いほど出足は強いけど空転しやすい','AT: hold ACCEL during the countdown to build boost on the ignition cut, release on green. Higher = harder launch, more wheelspin'], tbOn:['トランスブレーキ<br>青で指を離す！','TRANS-BRAKE<br>Release on green!'], sTcs:['トラクションコントロール（空転を防ぐ）','Traction control'], sOpp:['対戦相手','Opponent'], o1:['CPU 初級','CPU Easy'], o2:['CPU 中級','CPU Normal'], o3:['CPU 上級','CPU Hard'],
+  sFinal:['デフのギア比','Final drive'], sBoost:['通常ブースト（キロ）','Normal boost (kg)'], sScram:['ブロワーON時のブースト（キロ）','Supercharger ON boost (kg)'],
+  sLaunch:['スタート回転数（rpm）','Launch RPM'], sTb:['スタートブースト（キロ）','Launch boost (AT trans-brake / kg)'], sTbNote:['ATで、カウントダウン中にACCELを押しっぱなし → 点火カットでブーストを溜める → 青で指を離してスタート。高いほど出足は強いけど空転しやすい','AT: hold ACCEL during the countdown to build boost on the ignition cut, release on green. Higher = harder launch, more wheelspin'], tbOn:['トランスブレーキ<br>青で指を離す！','TRANS-BRAKE<br>Release on green!'], sTcs:['トラクションコントロール（空転を防ぐ）','Traction control'], sOpp:['対戦相手','Opponent'], o1:['CPU 初級','CPU Easy'], o2:['CPU 中級','CPU Normal'], o3:['CPU 上級','CPU Hard'],
   oBest:['自分のベスト','My best'], oCode:['もらったコード','Received code'], sSound:['音','Sound'], close:['閉じる','Close'],
   codeNote1:['自分のベストの走りコードです。コピーしてLINEなどで送ってね。','Your best run code. Copy and send it via any messenger.'],
   codeNote2:['友だちのコードを下に貼り付けて「この相手と走る」を押してね。','Paste a friend\'s code below and tap "Race this run".'],
@@ -648,8 +648,8 @@ function layout(){
   $('quit').style.top = 'calc(env(safe-area-inset-top) + ' + (imgH + 5) + 'px)';
   $('rset').style.top = $('quit').style.top; $('rset').style.left = (8 + $('quit').offsetWidth + 8) + 'px';
   const ms = $('msg').style, x0 = (W - BAR - imgW) / 2;
-  ms.top = 'calc(env(safe-area-inset-top) + ' + Math.round(172 * sc) + 'px)';
-  ms.left = 'calc(env(safe-area-inset-left) + ' + Math.round(x0 + (850 - SX0) * sc) + 'px)';
+  ms.top = 'calc(env(safe-area-inset-top) + ' + Math.round(198 * sc) + 'px)';
+  ms.left = 'calc(env(safe-area-inset-left) + ' + Math.round(x0 + (1012 - SX0) * sc) + 'px)';
   ms.right = Math.round(BAR + x0 + 125 * sc) + 'px'; ms.fontSize = Math.max(13, Math.min(18, 40 * sc)) + 'px';
   CPS = null;
 }
@@ -1305,11 +1305,11 @@ function drawNosFx(c, W, H){
 // ===== スーパーチャージャー（ボンネットから突き出たブロワー。運転席から見える） =====
 // 座標は室内の絵の元の大きさ（横 SX0〜SX0+758）で書いて、画面の大きさに合わせる
 // 写真の置き場所（写真の座標 → 室内の絵の座標）。右ハンドルなので車の真ん中＝運転席から見て左前
-// v1.9.18：ブロワー＝「運転席から見た後ろ側＋黒いスクープ」の絵（チャッピー）に、前に送ってもらったプーリーとベルトの絵を合成。
-// プーリーはブロワーの向こう側（左）からのぞいて、BLOWERで回る
+// v1.9.19：ブロワーはスクープの口を前に向け、プーリーは運転席側（後ろ）に付け替え。
+// 「運転席から見た後ろ側＋スクープの背中」の絵（チャッピー）の手前に、前に送ってもらったプーリーとベルトの絵を合成。BLOWERで回る
 // ブロワーの絵（横1065×縦816）、プーリーの絵（横777×縦879）の座標 → 室内の絵の座標
-const BLP = { k: .24, ox: 764, oy: 253, cut: 378,
-  pk: .34, pcx: 798, pcy: 340, pc: [505, 152], pr: 132,            // プーリーの中心を室内の絵のどこに置くか
+const BLP = { k: .24, ox: 764, oy: 245, cut: 378,
+  pk: .24, pcx: 892, pcy: 360, pc: [505, 152], pr: 132,            // プーリーの中心を室内の絵のどこに置くか
   rq: [600,250, 690,250, 690,879, 600,879], lq: [305,250, 375,250, 375,879, 305,879] };
 function drawBlower(c, T){
   const me = R.me, s = T.sc, on = R.blOn || 0, ph = R.belt || 0;
@@ -1336,7 +1336,15 @@ function drawBlower(c, T){
   c.save(); c.translate(jx, jy);
   c.beginPath(); c.rect(0, 0, L, cutY - jy); c.clip();                  // 穴から上だけ見える
 
-  // --- 向こう側のプーリーとベルト（先に描いて、ブロワーの後ろにする） ---
+  // --- ブロワー本体とスクープ（スクープの口は前向き） ---
+  c.drawImage(img, ix, iy, dw, dh);
+  if (on > .05) {                                // BLOWER ON：アルミがギラッと光る
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = .18 * on * (0.7 + Math.random() * .3);
+    c.drawImage(img, ix, iy, dw, dh);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  // --- 手前（運転席側）に付けたプーリーとベルト。ブロワーの後ろの面の前で回る ---
   const pul = IMG.pul;
   if (pul.complete && pul.naturalWidth) {
     const kp = B.pk;
@@ -1379,19 +1387,8 @@ function drawBlower(c, T){
       c.restore();
     }
     c.restore();
-    // 奥にあるので少し暗く
-    c.save(); c.beginPath(); c.arc(cx, cy, rb, 0, 7); quad(B.rq); quad(B.lq); c.clip();
-    c.fillStyle = 'rgba(0,10,8,.18)'; c.fillRect(px, py, pw, phh); c.restore();
   }
 
-  // --- 手前のブロワー本体とスクープ ---
-  c.drawImage(img, ix, iy, dw, dh);
-  if (on > .05) {                                // BLOWER ON：アルミがギラッと光る
-    c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = .18 * on * (0.7 + Math.random() * .3);
-    c.drawImage(img, ix, iy, dw, dh);
-    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-  }
   c.restore();
 }
 
