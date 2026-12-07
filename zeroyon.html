@@ -364,7 +364,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.24 (2026-12-06)';
+const VERSION = 'v1.9.25 (2026-12-07)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -841,8 +841,8 @@ function makeCockpitGeometry(sc, x0, imgW, imgH){
   const ign = { x: W / 2 - iw / 2 + colW * .02, y: top, w: iw, h: ih };
   // v1.9.24：隠しスイッチはシフトの握る所の奥（純正の小さなスイッチ台に埋め込み）
   const ry = Math.max(strip + 22, gate.cy - ly - kr - 9 - 30);
-  const purge = { x: gate.cx - 17, y: ry, w: 12, h: 20 };
-  const nos = { x: gate.cx + 17, y: ry, r: 10 };
+  const purge = { x: gate.cx - 18, y: ry, w: 14, h: 22 };
+  const nos = { x: gate.cx + 18, y: ry, r: 12 }; // v1.9.25：少し大きく
   G = { T, W, H, strip, gate, accel, ign, purge, nos, con: { x: 0, y: strip, w: colW * 1.02, h: ph } };
 }
 
@@ -1263,26 +1263,27 @@ function toggleNos(){
 function drawHiddenSwitches(c){
   // v1.9.24：純正風。シフトの奥のコンソールに、メーカーの小さなスイッチ台が付いているように見せる（文字なし）
   const pg = G.purge, nb = G.nos, armed = R.nosArmed, on = R.nosOn && R.nosLeft > 0;
-  const bx = pg.x - 15, by = pg.y - 14, bw = (nb.x - pg.x) + 30, bh = 28;
+  const bx = pg.x - 17, by = pg.y - 16, bw = (nb.x - pg.x) + 34, bh = 32;
   // スイッチ台（コンソールと同じ黒い樹脂、ふちだけ少し光る）
-  const pl = c.createLinearGradient(0, by, 0, by + bh); pl.addColorStop(0, '#22262d'); pl.addColorStop(1, '#14171c');
+  const pl = c.createLinearGradient(0, by, 0, by + bh); pl.addColorStop(0, '#3a414b'); pl.addColorStop(1, '#1d2127');
   c.fillStyle = pl; rr(c, bx, by, bw, bh, 5); c.fill();
   c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 1.5; c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; rr(c, bx + 1, by + 1, bw - 2, bh - 2, 4); c.stroke();
+  c.strokeStyle = 'rgba(190,205,225,.55)'; c.lineWidth = 1.4; rr(c, bx + 1, by + 1, bw - 2, bh - 2, 4); c.stroke(); // v1.9.25：銀のふちで見えるように
   // 左：パージ（純正のシーソースイッチ風）
   const up = R.purgeT > 0, pp = pressFx.purge > 0;
   c.fillStyle = '#0b0c0f'; rr(c, pg.x - pg.w/2 - 1, pg.y - pg.h/2 - 1, pg.w + 2, pg.h + 2, 3); c.fill();
   const sg = c.createLinearGradient(0, pg.y - pg.h/2, 0, pg.y + pg.h/2);
-  if (up) { sg.addColorStop(0, '#1a1d22'); sg.addColorStop(1, '#3a3f47'); } else { sg.addColorStop(0, '#3a3f47'); sg.addColorStop(1, '#1a1d22'); }
+  if (up) { sg.addColorStop(0, '#2a2e35'); sg.addColorStop(1, '#6a727e'); } else { sg.addColorStop(0, '#6a727e'); sg.addColorStop(1, '#2a2e35'); }
   c.fillStyle = sg; rr(c, pg.x - pg.w/2, pg.y - pg.h/2 + (pp ? 1 : 0), pg.w, pg.h, 2); c.fill();
   // 純正っぽい小さな表示窓（パージ済みでうっすら赤）
-  c.fillStyle = armed ? '#ff3a24' : '#2a0e0b'; c.shadowColor = '#ff3a24'; c.shadowBlur = armed ? 5 : 0;
+  c.fillStyle = armed ? '#ff3a24' : '#7a3a14'; c.shadowColor = armed ? '#ff3a24' : '#ff8a2a'; c.shadowBlur = armed ? 6 : 3; // ふだんも純正の照明みたいにうっすらオレンジ
   c.fillRect(pg.x - 3, pg.y - pg.h/2 + 3 + (pp ? 1 : 0), 6, 2); c.shadowBlur = 0;
   // 右：NOS（黒い丸ボタン、文字なし）
   const pr = pressFx.nos > 0;
-  c.fillStyle = '#0b0c0f'; c.beginPath(); c.arc(nb.x, nb.y, nb.r + 1.5, 0, 7); c.fill();
+  c.fillStyle = '#0b0c0f'; c.beginPath(); c.arc(nb.x, nb.y, nb.r + 2.5, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(200,212,230,.75)'; c.lineWidth = 1.5; c.beginPath(); c.arc(nb.x, nb.y, nb.r + 1.8, 0, 7); c.stroke(); // 銀のリング
   const bg = c.createRadialGradient(nb.x - 3, nb.y - 3, 1, nb.x, nb.y, nb.r);
-  bg.addColorStop(0, pr ? '#24282e' : '#3b4048'); bg.addColorStop(1, '#101215');
+  bg.addColorStop(0, pr ? '#3a3f47' : '#7a828e'); bg.addColorStop(1, '#1e2228');
   c.fillStyle = bg; c.beginPath(); c.arc(nb.x, nb.y + (pr ? 1 : 0), nb.r * (pr ? .9 : 1), 0, 7); c.fill();
   // 押しているときだけ、ふちが細く青く光る（それ以外は普通の黒いボタン）
   if (on) { c.strokeStyle = '#4da3ff'; c.lineWidth = 1.2; c.shadowColor = '#4da3ff'; c.shadowBlur = 7; c.beginPath(); c.arc(nb.x, nb.y, nb.r, 0, 7); c.stroke(); c.shadowBlur = 0; }
