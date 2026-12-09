@@ -364,7 +364,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.27 (2026-12-09)';
+const VERSION = 'v1.9.28 (2026-12-09)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -688,7 +688,7 @@ function newRace(){ fxClear();
   }
   R = { me, opp, ghost, oppName, state:'pre', t:0, treeAt:0, greenAt:0,
         scramUsed:false, trace:[], traceT:0, react:null, msgT:0, smoke:[], oppD:0, oppFin:null, endT:0, foul:false,
-        nosArmed:false, nosOn:false, nosLeft:4, purgeT:0, nosFx:0, accelId:null, accelBlock:false, knob:{x:0, y:0}, shiftId:null, iLever:0, wheelRot:0, steerFlash:0 };
+        nosArmed:false, nosOn:false, nosLeft:4, room:false, roomFx:0, purgeT:0, nosFx:0, accelId:null, accelBlock:false, knob:{x:0, y:0}, shiftId:null, iLever:0, wheelRot:0, steerFlash:0 };
   R.traceR = []; R.traceG = []; R.traceN = []; R.mode = S.mode;
   if (isNet) { R.net = true; R.netOpp = { d:0, v:0, yaw:0, rt:0, fire:0, foul:false, blown:false }; R.treeAt = (NET.startAtLocal - performance.now()) / 1000; }
   if (REPLAY) { startReplayRace(); return; }
@@ -888,8 +888,10 @@ cpEl.addEventListener('pointerdown', e => {
   if (R.replay) return;
   const a = G.accel; if (Math.hypot(p.x - a.x, p.y - a.y) < a.r + 12) { hit('accel'); accelDown(e.pointerId); return; }
   if (R.state === 'burn' || R.state === 'hop') { if (R.state === 'burn' && inRect(p, lineLockRect(), 6)) { hit('lock'); endBurn(); } return; }
-  const pg = G.purge; if (Math.abs(p.x - pg.x) < 15 && Math.abs(p.y - pg.y) < 18) { hit('purge'); purgeNos(); return; }
-  const nb = G.nos; if (Math.abs(p.x - nb.x) < 15 && Math.abs(p.y - nb.y) < 18) { hit('nos'); toggleNos(); return; }
+  const rt = roomTgl(); if (Math.hypot(p.x - rt.x, p.y - rt.y) < rt.r) { hit('room'); toggleRoom(); return; }
+  // v1.9.28：室内灯がついている時だけ、隠しスイッチが見えて押せる
+  const pg = G.purge; if (R.room && Math.abs(p.x - pg.x) < 15 && Math.abs(p.y - pg.y) < 18) { hit('purge'); purgeNos(); return; }
+  const nb = G.nos; if (R.room && Math.abs(p.x - nb.x) < 15 && Math.abs(p.y - nb.y) < 18) { hit('nos'); toggleNos(); return; }
   if (inRect(p, G.con) && S.mode !== 'A') {
     const u = gateUnits(p), k = R.knob;
     beep(); R.shiftId = e.pointerId;
@@ -937,6 +939,7 @@ function loop(ts){
   if (R.slowT > 0) { R.slowT -= fdt; dt *= .25; }
   while (dt > 0) { const h = Math.min(1/240, dt); simStep(h); dt -= h; }
   for (const k in pressFx) pressFx[k] = Math.max(0, pressFx[k] - fdt);
+  if (R) R.roomFx += ((R.room ? 1 : 0) - R.roomFx) * Math.min(1, fdt * 5);
   if (S.mode === 'I' && R.shiftId === null) R.knob.y *= Math.pow(.0005, fdt);
   R.wheelRot *= Math.pow(.02, fdt);
   if (R.wipe !== undefined && R.wipe !== null) { R.wipe += fdt; if (R.wipe > 1.5) R.wipe = null; }
@@ -1247,6 +1250,44 @@ function shakeScreen(dt){
 }
 
 
+// ===== 室内灯（点火カットのパネルの一番左のトグル）v1.9.28 =====
+function roomTgl(){ const ig = G.ign; return { x: ig.x + ig.w * 40/300, y: ig.y + ig.h * 142/200, s: ig.w / 300, r: Math.max(18, ig.w * 22/300) }; }
+function toggleRoom(){
+  if (!R) return;
+  R.room = !R.room;
+  noiseBurst(.04, 900, .3, 4); // パチッ
+}
+function drawRoomLight(c){
+  const t = roomTgl(), s = t.s, f = R.roomFx, W = CP.W, H = CP.H;
+  // トグルのレバー：もとの絵（下向き）を消して、ONの時は上向きに描く
+  const P2 = (x, y) => [G.ign.x + x * s, G.ign.y + y * G.ign.h / 200];
+  if (R.room) {
+    const [bx, by] = P2(40, 138), [ox, oy] = P2(27, 160), [ux, uy] = P2(50, 123);
+    c.lineCap = 'round';
+    // もとの下向きレバーを、パネルの黒で塗りつぶす
+    c.strokeStyle = '#08061e'; c.lineWidth = 10 * s; c.beginPath(); c.moveTo(bx, by + 4 * s); c.lineTo(ox, oy); c.stroke();
+    // 根元のナット
+    c.fillStyle = '#2a2f38'; c.beginPath(); c.arc(bx, by, 6 * s, 0, 7); c.fill();
+    c.strokeStyle = '#aab6c6'; c.lineWidth = 1.6 * s; c.beginPath(); c.arc(bx, by, 6 * s, 0, 7); c.stroke();
+    // 上向きのレバー（ON）
+    c.strokeStyle = '#11141a'; c.lineWidth = 6 * s; c.beginPath(); c.moveTo(bx, by); c.lineTo(ux, uy); c.stroke();
+    c.strokeStyle = '#d3dce8'; c.lineWidth = 3.2 * s; c.beginPath(); c.moveTo(bx, by); c.lineTo(ux, uy); c.stroke();
+    c.fillStyle = '#eef3f9'; c.beginPath(); c.arc(ux, uy, 3 * s, 0, 7); c.fill();
+    c.lineCap = 'butt';
+  }
+  // 室内灯の光：上からやわらかい電球色が当たる
+  if (f > .01) {
+    const gl = c.createRadialGradient(W * .3, 0, 10, W * .3, 0, H * 1.3);
+    gl.addColorStop(0, 'rgba(255,232,190,' + (.26 * f) + ')'); gl.addColorStop(1, 'rgba(255,232,190,' + (.05 * f) + ')');
+    c.fillStyle = gl; c.fillRect(0, 0, W, H);
+  }
+  // 上の小さなランプ：OFFは暗い赤、ONは電球色に光る
+  const [lx, ly] = P2(40, 118);
+  c.fillStyle = '#1a0606'; c.beginPath(); c.arc(lx, ly, 5 * s, 0, 7); c.fill();
+  if (R.room) { c.fillStyle = '#ffe9b0'; c.shadowColor = '#ffd06a'; c.shadowBlur = 10; c.beginPath(); c.arc(lx, ly, 3.4 * s, 0, 7); c.fill(); c.shadowBlur = 0; }
+  else { c.fillStyle = '#5a1410'; c.beginPath(); c.arc(lx, ly, 3 * s, 0, 7); c.fill(); }
+}
+
 // ===== 隠しコマンド：パージ＆NOS =====
 function purgeNos(){
   if (!R || R.nosLeft <= 0) return;
@@ -1261,6 +1302,9 @@ function toggleNos(){
   if (R.nosOn) { kick(1.4); thump(.8); noiseBurst(.25, 1500, .5, .8); }
 }
 function drawHiddenSwitches(c){
+  // v1.9.28：室内灯がついていない時は暗くて見えない
+  const vis = R.roomFx; if (vis < .02) return;
+  c.save(); c.globalAlpha = vis;
   // v1.9.24：純正風。シフトの奥のコンソールに、メーカーの小さなスイッチ台が付いているように見せる（文字なし）
   const pg = G.purge, nb = G.nos, armed = R.nosArmed, on = R.nosOn && R.nosLeft > 0;
   const bx = pg.x - 16, by = pg.y - 15, bw = (nb.x - pg.x) + 32, bh = 30;
@@ -1287,6 +1331,7 @@ function drawHiddenSwitches(c){
   c.fillStyle = bg; c.beginPath(); c.arc(nb.x, nb.y + (pr ? 1 : 0), nb.r * (pr ? .9 : 1), 0, 7); c.fill();
   // 押しているときだけ、ふちが細く青く光る（それ以外は普通の黒いボタン）
   if (on) { c.strokeStyle = '#4da3ff'; c.lineWidth = 1.2; c.shadowColor = '#4da3ff'; c.shadowBlur = 7; c.beginPath(); c.arc(nb.x, nb.y, nb.r, 0, 7); c.stroke(); c.shadowBlur = 0; }
+  c.restore();
 }
 // フロントガラスの中：パージの白い煙と、NOSの集中線
 function drawNosFx(c, W, H){
@@ -1626,6 +1671,7 @@ function drawCockpit(){
   c.fillText(Math.round(me.v*3.6) + ' km/h', W - 10, 20);
   if (me.slip > .2) { c.fillStyle = '#ffb36b'; c.textAlign = 'center'; c.fillText('WHEEL SPIN', W/2, 20); }
   if (S.tcs && me.tcs < .95) { c.fillStyle = '#ffd23a'; c.textAlign = 'left'; c.font = '900 13px sans-serif'; c.fillText('TCS', W*.62, 20); }
+  drawRoomLight(c);
   drawHiddenSwitches(c);
   if (R.twA > 0) drawTireWipe(c);
   else if (R.cwA > 0) drawCutWipe(c);
