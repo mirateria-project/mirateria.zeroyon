@@ -374,7 +374,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.34 (2027-01-01)';
+const VERSION = 'v1.9.35 (2027-01-01)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -1725,12 +1725,16 @@ function showResult(){
   openM('mResult');
 }
 function resultImage(res, newBest){
-  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const c = cv.getContext('2d'), me = R.me;
-  const g = c.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, '#0d2a20'); g.addColorStop(1, '#040506'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1500; const c = cv.getContext('2d'), me = R.me;
+  const g = c.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, '#0d2a20'); g.addColorStop(1, '#040506'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1500);
+  // v1.9.35：ホームと同じ夜のコースの絵を上に敷く（下は暗くなじませる）
+  const hi = document.querySelector('.hero img');
+  if (hi && hi.naturalWidth) { c.fillStyle = '#040506'; c.fillRect(0, 0, 1080, 1500); c.drawImage(hi, 0, 0, 1080, 1090);
+    const fg = c.createLinearGradient(0, 860, 0, 1090); fg.addColorStop(0, 'rgba(4,5,6,0)'); fg.addColorStop(.45, 'rgba(4,5,6,.82)'); fg.addColorStop(1, '#040506'); c.fillStyle = fg; c.fillRect(0, 860, 1080, 232); }
+  else drawCar(c, 540, 840, 230, MYCOL, 0, true);
   c.textAlign = 'center'; c.fillStyle = '#7dffc4'; c.font = 'italic 900 84px sans-serif'; c.fillText('ゼロヨンバトル', 540, 130);
   c.fillStyle = '#8fd9b8'; c.font = '700 34px sans-serif'; c.fillText('ZERO-YON BATTLE', 540, 180);
-  c.fillStyle = res === 'win' ? '#5dffb6' : '#ff6b5b'; c.font = '900 150px sans-serif'; c.fillText(R.foul ? T('foul') : T(res), 540, 360);
-  drawCar(c, 540, 690, 170, MYCOL, 0, true);
+  c.fillStyle = res === 'win' ? '#5dffb6' : '#ff6b5b'; c.font = '900 150px sans-serif'; { const rt = R.foul ? T('foul') : T(res); let fs = 150; while (fs > 60 && c.measureText(rt).width > 640) { fs -= 4; c.font = '900 ' + fs + 'px sans-serif'; } c.fillText(rt, 540, 345); };
   const rows = [
     [T('time'), me.finish !== null ? me.finish.toFixed(3) + ' s' : '—'],
     [T('react'), R.react !== null ? R.react.toFixed(3) + ' s' : '—'],
@@ -1739,11 +1743,11 @@ function resultImage(res, newBest){
     [T('best'), BEST ? BEST.f.toFixed(3) + ' s' : '—']
   ];
   c.font = '800 46px sans-serif';
-  rows.forEach(([a, b], i) => { const y = 790 + i*76; c.textAlign = 'left'; c.fillStyle = '#9fb7ad'; c.fillText(a, 130, y); c.textAlign = 'right'; c.fillStyle = '#fff'; c.fillText(b, 950, y); });
-  if (newBest) { c.textAlign = 'center'; c.fillStyle = '#ffd23a'; c.font = '900 56px sans-serif'; c.fillText(T('newBest'), 540, 1210); }
+  rows.forEach(([a, b], i) => { const y = 1020 + i*72; c.textAlign = 'left'; c.fillStyle = '#9fb7ad'; c.fillText(a, 130, y); c.textAlign = 'right'; c.fillStyle = '#fff'; c.fillText(b, 950, y); });
+  if (newBest) { c.textAlign = 'center'; c.fillStyle = '#ffd23a'; c.font = '900 56px sans-serif'; c.fillText(T('newBest'), 540, 1392); }
   c.textAlign = 'center'; c.fillStyle = '#6a8a7e'; c.font = '600 28px sans-serif';
-  c.fillText((R.mode === 'H' ? 'H' : R.mode === 'I' ? 'I' : 'AT') + ' / BOOST ' + S.boost.toFixed(1) + '→' + Math.max(S.boost, S.scramble).toFixed(1) + ' / FINAL ' + S.final.toFixed(2) + ' / ' + new Date().toLocaleDateString(), 540, 1290);
-  return cv.toDataURL('image/png');
+  c.fillText((R.mode === 'H' ? 'H' : R.mode === 'I' ? 'I' : 'AT') + ' / BOOST ' + S.boost.toFixed(1) + '→' + Math.max(S.boost, S.scramble).toFixed(1) + ' / FINAL ' + S.final.toFixed(2) + ' / ' + new Date().toLocaleDateString(), 540, 1460);
+  return cv.toDataURL('image/jpeg', .92);
 }
 function refreshBest(){ $('bestTxt').textContent = BEST ? T('best') + '：' + BEST.f.toFixed(3) + ' s（' + BEST.trap + ' km/h）' : ''; }
 
