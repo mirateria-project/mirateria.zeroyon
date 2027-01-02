@@ -155,6 +155,8 @@ textarea{width:100%;height:90px;background:#0b0e11;color:#cfe;border:1px solid #
   <div class="set"><div class="name"><span data-t="sBoost"></span><b id="vBoost"></b></div><input type="range" id="rBoost" min="0.5" max="2.5" step="0.1"><div class="risk" id="riskB"></div></div>
   <div class="set"><div class="name"><span data-t="sScram"></span><b id="vScram"></b></div><input type="range" id="rScram" min="0.5" max="2.5" step="0.1"><div class="risk" id="riskS"></div></div>
   <div class="set"><div class="name"><span data-t="sLaunch"></span><b id="vLaunch"></b></div><input type="range" id="rLaunch" min="2500" max="8000" step="100"></div>
+  <div class="set"><div class="name"><span data-t="sAuto"></span></div>
+    <div class="seg" id="segAuto"><button class="btn" data-v="1">ON</button><button class="btn" data-v="0">OFF</button></div><div class="note" data-t="sAutoNote"></div></div>
   <div class="set"><div class="name"><span data-t="sTrans"></span></div>
     <div class="seg" id="segTrans"><button class="btn" data-v="1">ON</button><button class="btn" data-v="0">OFF</button></div><div class="note" data-t="sTransNote"></div></div>
   <div class="set"><div class="name"><span data-t="sTb"></span><b id="vTb"></b></div><input type="range" id="rTb" min="0.5" max="2.5" step="0.1"><div class="note" data-t="sTbNote"></div></div>
@@ -379,7 +381,7 @@ const PHY = (() => {
 if (typeof module !== 'undefined') module.exports = PHY;
 
 // ===== ゼロヨンバトル 本体 =====
-const VERSION = 'v1.9.42 (2027-01-02)';
+const VERSION = 'v1.9.44 (2027-01-02)';
 const $ = id => document.getElementById(id);
 const JA = (navigator.language || 'ja').toLowerCase().startsWith('ja');
 const TXT = {
@@ -389,7 +391,9 @@ const TXT = {
   sMode:['シフト','Shift'], modeH:['Hパターン','H-pattern'], modeI:['Iパターン','I-pattern'], modeA:['AT（オートマ）','Automatic'], hintA:['AT：Dに入っています<br>青になったらアクセル！','AT: in D<br>ACCEL on green!'],
   sGears:['ミッションのギア比','Gear ratios'], gClose:['クロス','Close'], gStd:['標準','Standard'], gLong:['ロング','Long'],
   sFinal:['デフのギア比','Final drive'], sBoost:['通常ブースト（キロ）','Normal boost (kg)'], sScram:['ブロワーON時のブースト（キロ）','Supercharger ON boost (kg)'],
-  sLaunch:['スタート回転数（rpm）','Launch RPM'], sTrans:['トランスブレーキ（ATだけ）','Trans-brake (AT only)'], sTransNote:['ON：青の前からACCELを押して溜め、青で離す。OFF：青になってからACCELを押す（先に押すとフライング）。走る前なら、パネルのスイッチでも切り替えられる','ON: hold ACCEL before green, release on green. OFF: press ACCEL on green (early press is a foul). You can also flip the switch on the panel before the start.'],
+  sLaunch:['スタート回転数（rpm）','Launch RPM'], sAuto:['オートアクセル（ATだけ）','Auto throttle (AT only)'], sAutoNote:['ON：スタートしたら、指を離してもゴールまで全開。片手で走れる。OFF：ACCELを押している間だけ進む。パネルのスイッチでも切り替えられる','ON: full throttle to the finish once you launch, even with your finger off. OFF: only while ACCEL is held. Also on the panel switch.'],
+  aaOn:['オート<br>アクセル ON','AUTO<br>THROTTLE ON'], aaOff:['オート<br>アクセル OFF','AUTO<br>THROTTLE OFF'],
+  sTrans:['トランスブレーキ（ATだけ）','Trans-brake (AT only)'], sTransNote:['ON：青の前からACCELを押して溜め、青で離す。OFF：青になってからACCELを押す（先に押すとフライング）。走る前なら、パネルのスイッチでも切り替えられる','ON: hold ACCEL before green, release on green. OFF: press ACCEL on green (early press is a foul). You can also flip the switch on the panel before the start.'],
   tbSwOn:['トランス<br>ブレーキ ON','TRANS-BRAKE<br>ON'], tbSwOff:['トランス<br>ブレーキ OFF','TRANS-BRAKE<br>OFF'], tbSwAT:['ATの時だけ<br>使えます','AT only'],
   sTb:['スタートブースト（キロ）','Launch boost (AT trans-brake / kg)'], sTbNote:['ATで、カウントダウン中にACCELを押しっぱなし → 点火カットでブーストを溜める → 青で指を離してスタート。高いほど出足は強いけど空転しやすい','AT: hold ACCEL during the countdown to build boost on the ignition cut, release on green. Higher = harder launch, more wheelspin'], tbOn:['ブレーキON！<br>青で指を離す！','TRANS-BRAKE<br>Release on green!'], tbGo:['GO!<br>指を離して！','GO! Release!'], sTcs:['トラクションコントロール（空転を防ぐ）','Traction control'], sOpp:['対戦相手','Opponent'], o1:['CPU 初級','CPU Easy'], o2:['CPU 中級','CPU Normal'], o3:['CPU 上級','CPU Hard'],
   oBest:['自分のベスト','My best'], oCode:['もらったコード','Received code'], sSound:['音','Sound'], close:['閉じる','Close'],
@@ -431,7 +435,7 @@ document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = T(el.datase
 $('ver').textContent = 'ゼロヨンバトル ' + VERSION;
 
 // ===== 保存（自動保存） =====
-const DEF = { trans:1, tcs:1, mode:'H', gears:'std', final:3.73, boost:1.2, scramble:2.1, launchRpm:4500, startBoost:1.0, opp:'cpu2', sound:1 };
+const DEF = { autoAcc:1, trans:1, tcs:1, mode:'H', gears:'std', final:3.73, boost:1.2, scramble:2.1, launchRpm:4500, startBoost:1.0, opp:'cpu2', sound:1 };
 let S = Object.assign({}, DEF), BEST = null, RIVAL = null;
 function load(){ try{
   const s = JSON.parse(localStorage.getItem('zb_set') || 'null'); if (s) S = Object.assign({}, DEF, s);
@@ -674,7 +678,7 @@ function layout(){
   ms.right = Math.max(BAR + 6, Math.round(W - (x0 + (1295 - SX0) * sc))) + 'px'; ms.fontSize = Math.max(12.5, Math.min(18, 36 * sc)) + 'px';
   // v1.9.36：案内の文字はシグナルの下に。スタートの文字はボタンと速度の下に
   { const r0 = Math.max(7, 19 * sc); ms.top = 'calc(env(safe-area-inset-top) + ' + Math.round(Math.max(198 * sc, 40 * sc + 9.5 * r0 + 14)) + 'px)'; }
-  { const g = G.ign, y = g.big ? Math.min(g.y + g.h + 10, G.gate.cy - G.gate.ly - G.gate.kr - 20 - 66) : 44; $('fx').style.top = 'calc(env(safe-area-inset-top) + ' + Math.round(imgH + y) + 'px)'; $('fx').classList.toggle('bk', !!g.big); $('fx').dataset.bk = g.big ? '1' : ''; }
+  { const g = G.ign, y = g.low ? g.y + 6 : g.big ? Math.min(g.y + g.h + 10, G.gate.cy - G.gate.ly - G.gate.kr - 20 - 66) : 44; $('fx').style.top = 'calc(env(safe-area-inset-top) + ' + Math.round(imgH + y) + 'px)'; $('fx').classList.toggle('bk', !!g.big); $('fx').dataset.bk = g.big ? '1' : ''; }
   CPS = null;
 }
 window.addEventListener('resize', () => { layout(); drawHomeCar(); });
@@ -801,6 +805,7 @@ function accelDown(id){
     return;
   }
   R.accelId = id; R.accelBlock = false; me.throttle = 1;
+  if (S.mode === 'A' && R.state === 'go') R.autoThr = !!S.autoAcc;          // v1.9.44：ONならゴールまで全開、OFFなら押している間だけ
   if (R.state === 'go' && !me.launched) { PHY.launch(me); if (me.gear > 0) { kick(.8); thump(.7); } }
 }
 function doFoul(){ const me = R.me;
@@ -839,7 +844,9 @@ function makeCockpitGeometry(sc, x0, imgW, imgH){
   // v1.9.36：縦に余っている時は操作を下に寄せて、上の空きを映像に使う
   const gly = S.mode === 'A' ? Math.min(ly, Math.max(30, ar - kr)) : ly;
   const half = Math.max(ar, gly + kr + (S.mode === 'A' ? 0 : 20));
-  const cy = Math.max(strip + ph / 2, H - 12 - half);
+  // v1.9.43：H・Iは、下の端のスワイプでiPhoneの「簡易アクセス」（画面が下がる）が出ないように、操作を上・パネルを下にする
+  const cyUp = strip + 22 + 39 + ly + kr, upH = Math.min(H - (cyUp + half) - 18, 168), up = S.mode !== 'A' && upH * 1.5 >= colW * 1.15;
+  const cy = up ? cyUp : Math.max(strip + ph / 2, H - 12 - half);
   const gate = { cx: colW * .52, cy, lx: Math.min(colW * .28, 40), ly: gly, kr };
   const accel = { x: W - colW * .5, y: cy, r: ar };
   const rowH = 0; // v1.9.24：点火カットのパネルの下の別の箱はなくした
@@ -848,12 +855,13 @@ function makeCockpitGeometry(sc, x0, imgW, imgH){
   const ign = { x: W / 2 - iw / 2 + colW * .02, y: top, w: iw, h: ih };
   // v1.9.42：縦に余裕があれば、パネルを操作の上の空いている所へ大きく出す
   { const ry0 = Math.max(strip + 22, gate.cy - ly - kr - 39), bh = Math.min(ry0 - 18 - (strip + 10), 168, (W - 40) * 2 / 3), bw = bh * 1.5;
-    if (bw >= iw * 1.25) { ign.big = true; ign.w = bw; ign.h = bh; ign.x = (W - bw) / 2; ign.y = strip + 10 + Math.max(0, ry0 - 18 - (strip + 10) - bh) / 2; } }
+    if (up) { ign.big = ign.low = true; ign.h = upH; ign.w = upH * 1.5; ign.x = (W - ign.w) / 2; ign.y = cy + half + 8 + Math.max(0, H - 10 - (cy + half + 8) - upH) / 2; }
+    else if (bw >= iw * 1.25) { ign.big = true; ign.w = bw; ign.h = bh; ign.x = (W - bw) / 2; ign.y = strip + 10 + Math.max(0, ry0 - 18 - (strip + 10) - bh) / 2; } }
   // v1.9.24：隠しスイッチはシフトの握る所の奥（純正の小さなスイッチ台に埋め込み）
   const ry = Math.max(strip + 22, gate.cy - ly - kr - 9 - 30);
   const purge = { x: gate.cx - 17, y: ry, w: 13, h: 21 };
   const nos = { x: gate.cx + 17, y: ry, r: 11 }; // v1.9.26：ちょうどいい大きさ
-  G = { T, W, H, strip, gate, accel, ign, purge, nos, con: { x: 0, y: strip, w: colW * 1.02, h: ph } };
+  G = { T, W, H, strip, gate, accel, ign, purge, nos, con: { x: 0, y: strip, w: colW * 1.02, h: up ? cy + half - strip : ph } };
 }
 
 // ===== 操作（タッチ） =====
@@ -900,7 +908,8 @@ cpEl.addEventListener('pointerdown', e => {
   // v1.9.29：一番左のトグルの列なら、どこを押してもOK
   const ig0 = G.ign; if (p.x >= ig0.x - 14 && p.x <= ig0.x + ig0.w * 60/300 && p.y >= ig0.y + ig0.h * 100/200 && p.y <= ig0.y + ig0.h + 14) { hit('room'); toggleRoom(); return; }
   // v1.9.42：左から2番目＝トランスブレーキ
-  if (p.x > ig0.x + ig0.w * 60/300 && p.x <= ig0.x + ig0.w * 140/300 && p.y >= ig0.y + ig0.h * 86/200 && p.y <= ig0.y + ig0.h + 8) { hit('trans'); toggleTrans(); return; }
+  if (p.x > ig0.x + ig0.w * 60/300 && p.x <= ig0.x + ig0.w * 102/300 && p.y >= ig0.y + ig0.h * 86/200 && p.y <= ig0.y + ig0.h + 8) { hit('trans'); toggleTrans(); return; }
+  if (p.x > ig0.x + ig0.w * 102/300 && p.x <= ig0.x + ig0.w * 150/300 && p.y >= ig0.y + ig0.h * 86/200 && p.y <= ig0.y + ig0.h + 8) { hit('auto'); toggleAuto(); return; } // 左から3番目＝オートアクセル
   if (ig0.big && inRect(p, ig0)) return; // 大きいパネルの上ではシフトを動かさない
   // v1.9.28：室内灯がついている時だけ、隠しスイッチが見えて押せる
   const pg = G.purge; if (R.room && Math.abs(p.x - pg.x) < 15 && Math.abs(p.y - pg.y) < 18) { hit('purge'); purgeNos(); return; }
@@ -1303,8 +1312,18 @@ function toggleTrans(){
   if (S.mode !== 'A') { flash(T('tbSwAT'), 1.5); return; }
   S.trans = S.trans ? 0 : 1; save(); flash(T(S.trans ? 'tbSwOn' : 'tbSwOff'), 1.5);
 }
-function drawTransToggle(c){
-  const ig = G.ign, s = ig.w / 300, M = (x, y) => [ig.x + x * s, ig.y + y * s], on = S.trans && S.mode === 'A';
+function toggleAuto(){
+  if (!R || R.replay) return;
+  noiseBurst(.04, 900, .3, 4);
+  if (S.mode !== 'A') { flash(T('tbSwAT'), 1.5); return; }
+  S.autoAcc = S.autoAcc ? 0 : 1; save();
+  const me = R.me, run = me.launched && me.finish === null && !me.blown;
+  if (run) { R.autoThr = !!S.autoAcc; me.throttle = R.autoThr || R.accelId !== null ? 1 : 0; } // 走っている途中でもすぐ効く
+  if (!R.tb) flash(T(S.autoAcc ? 'aaOn' : 'aaOff'), 1.5);
+}
+function drawTransToggle(c){ drawPanelTgl(c, 81.6, S.trans && S.mode === 'A', 'TRANS'); drawPanelTgl(c, 124, S.autoAcc && S.mode === 'A', 'AUTO'); }
+function drawPanelTgl(c, tx, on, name){
+  const ig = G.ign, s = ig.w / 300, M = (x, y) => [ig.x + (x - 81.6 + tx) * s, ig.y + y * s];
   const [bx, by] = M(81.6, 138), [ox, oy] = M(69, 160), [ux, uy] = M(91.6, 123), [lx, ly] = M(81.6, 118);
   if (on) { // レバーを上に
     c.lineCap = 'round'; c.strokeStyle = '#08061e'; c.lineWidth = 10 * s; c.beginPath(); c.moveTo(bx, by + 4 * s); c.lineTo(ox, oy); c.stroke();
@@ -1317,9 +1336,9 @@ function drawTransToggle(c){
   c.fillStyle = '#050a08'; c.beginPath(); c.arc(lx, ly, 6.5 * s, 0, 7); c.fill();
   c.fillStyle = on ? '#4dffa0' : '#5a1410'; if (on) { c.shadowColor = '#2dff8a'; c.shadowBlur = 10; } c.beginPath(); c.arc(lx, ly, (on ? 3.8 : 3) * s, 0, 7); c.fill(); c.shadowBlur = 0;
   // 名札
-  const [px, py] = M(61, 91), pw = 80 * s, ph = 17 * s; c.fillStyle = '#0b0d12'; rr(c, px, py, pw, ph, 3 * s); c.fill(); c.strokeStyle = on ? '#2dff8a' : 'rgba(200,210,225,.55)'; c.lineWidth = Math.max(.7, s); c.stroke();
-  let fs = 11.5 * s; c.font = '900 ' + fs + 'px sans-serif'; while (fs > 3 && c.measureText('TRANS BRAKE').width > pw - 5 * s) { fs -= .3; c.font = '900 ' + fs + 'px sans-serif'; }
-  c.fillStyle = on ? '#9dffcb' : '#c3ccd8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TRANS BRAKE', px + pw / 2, py + ph / 2 + .5); c.textBaseline = 'alphabetic';
+  const [px, py] = M(61.6, 91), pw = 40 * s, ph = 17 * s; c.fillStyle = '#0b0d12'; rr(c, px, py, pw, ph, 3 * s); c.fill(); c.strokeStyle = on ? '#2dff8a' : 'rgba(200,210,225,.55)'; c.lineWidth = Math.max(.7, s); c.stroke();
+  let fs = 11.5 * s; c.font = '900 ' + fs + 'px sans-serif'; while (fs > 3 && c.measureText(name).width > pw - 5 * s) { fs -= .3; c.font = '900 ' + fs + 'px sans-serif'; }
+  c.fillStyle = on ? '#9dffcb' : '#c3ccd8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, px + pw / 2, py + ph / 2 + .5); c.textBaseline = 'alphabetic';
 }
 // v1.9.30：上の運転席の絵のセンターパネル（一番左のトグル）。絵の座標は点火カットのパネルの絵の約0.95倍
 const TOPTG = (x, y) => G.T.P(464 + (x - 40) * .95, 693 + (y - 118) * .95);
@@ -1489,7 +1508,7 @@ function wipeBar(c, x, y, w, h, txt, col){
 // 下の操作パネルの上の空いている所に出す（ボタンやシフトに重ならない）
 function drawTireWipe(c){
   const { W, strip, gate, ign, accel } = G, A = R.twA, me = R.me;
-  const yTop = strip + 6, yBot = Math.min(gate.cy - gate.ly - gate.kr - 26, ign.big ? 1e9 : ign.y, accel.y - accel.r) - 6;
+  const yTop = ign.low ? ign.y - 2 : strip + 6, yBot = ign.low ? ign.y + ign.h + 4 : Math.min(gate.cy - gate.ly - gate.kr - 26, ign.big ? 1e9 : ign.y, accel.y - accel.r) - 6;
   const h = Math.min(yBot - yTop, 190); if (h < 44) return;
   let w = Math.min(W - 20, h * 1.7), x0 = (W - w) / 2; const y = yTop, sxR = G.nos.x + 16;
   if (x0 < sxR && y + h > G.nos.y - 16) { w = Math.min(W - 10 - sxR, h * 1.7); x0 = Math.max(sxR, (W - w) / 2); }
@@ -1986,9 +2005,9 @@ $('bUseCode').onclick = () => { const r = readCode($('inCode').value);
 // ===== セッティング =====
 function seg(id, key){
   document.querySelectorAll('#' + id + ' .btn').forEach(b => b.addEventListener('click', () => {
-    S[key] = (key === 'sound' || key === 'tcs' || key === 'trans') ? +b.dataset.v : b.dataset.v; save(); syncSettings(); }));
+    S[key] = (key === 'sound' || key === 'tcs' || key === 'trans' || key === 'autoAcc') ? +b.dataset.v : b.dataset.v; save(); syncSettings(); }));
 }
-seg('segMode', 'mode'); seg('segTcs', 'tcs'); seg('segTrans', 'trans'); seg('segGears', 'gears'); seg('segOpp', 'opp'); seg('segOpp2', 'opp'); seg('segSound', 'sound');
+seg('segMode', 'mode'); seg('segTcs', 'tcs'); seg('segTrans', 'trans'); seg('segAuto', 'autoAcc'); seg('segGears', 'gears'); seg('segOpp', 'opp'); seg('segOpp2', 'opp'); seg('segSound', 'sound');
 function rng(id, key, dec){ $(id).addEventListener('input', e => {
   S[key] = +(+e.target.value).toFixed(dec);
   if (key === 'boost' && S.scramble < S.boost) S.scramble = S.boost;
@@ -1998,7 +2017,7 @@ rng('rFinal', 'final', 2); rng('rBoost', 'boost', 1); rng('rScram', 'scramble', 
 function riskTxt(el, b){ const p = PHY.breakChance(b); el.textContent = p > 0 ? T('risk') + Math.round(p*100) + '%' : T('noRisk'); el.classList.toggle('bad', p >= .3); }
 function syncSettings(){
   const mark = (id, v) => document.querySelectorAll('#' + id + ' .btn').forEach(b => b.classList.toggle('sel', b.dataset.v === String(v)));
-  mark('segMode', S.mode); mark('segTcs', S.tcs); mark('segTrans', S.trans); mark('segGears', S.gears); mark('segOpp', S.opp); mark('segOpp2', S.opp); mark('segSound', S.sound);
+  mark('segMode', S.mode); mark('segTcs', S.tcs); mark('segTrans', S.trans); mark('segAuto', S.autoAcc); mark('segGears', S.gears); mark('segOpp', S.opp); mark('segOpp2', S.opp); mark('segSound', S.sound);
   $('rFinal').value = S.final; $('vFinal').textContent = S.final.toFixed(2);
   $('rBoost').value = S.boost; $('vBoost').textContent = S.boost.toFixed(1);
   $('rScram').value = S.scramble; $('vScram').textContent = S.scramble.toFixed(1);
